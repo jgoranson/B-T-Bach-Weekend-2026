@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Victaulic Sports Tournament</title>
+<style>
+  :root{
+    --ink:#161A20;
+    --ink-soft:#2B303A;
+    --white:#FFFFFF;
+    --surface:#F6F7F8;
+    --line:#E6E8EB;
+    --muted:#9AA1AC;
+    --muted-2:#5B6270;
+    --accent:#0D9488;
+    --accent-dark:#0B7A70;
+    --success:#16A34A;
+    --danger:#DC2626;
+    /* legacy variable names kept as aliases so the rest of the stylesheet
+       (written against the old names) picks up the new palette automatically */
+    --orange:var(--accent);
+    --black:var(--ink);
+    --gray-1:var(--surface);
+    --gray-2:var(--line);
+    --gray-3:var(--muted);
+    --gray-4:var(--muted-2);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background:var(--surface);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:var(--ink);
+    color:var(--white);
+    padding:20px 18px 16px;
+  }
+  header h1{
+    margin:0;
+    font-size:1.05rem;
+    font-weight:800;
+    letter-spacing:0.2px;
+  }
+  header p{
+    margin:5px 0 0;
+    color:#A7ACB5;
+    font-size:0.8rem;
+    font-weight:500;
+  }
+  #sync-dot{
+    font-size:0.55rem;
+    vertical-align:middle;
+    color:#565D69;
+    transition:color 0.2s;
+  }
+  #sync-dot.connected{ color:var(--success); }
+  #sync-dot.error{ color:var(--danger); }
+  #setup-banner:empty{ display:none; }
+  #setup-banner{
+    background:#EAF7F5;
+    border-bottom:1px solid var(--accent);
+    padding:12px 16px;
+    font-size:0.82rem;
+    line-height:1.5;
+    color:var(--ink);
+  }
+  #setup-banner code{
+    background:var(--white);
+    padding:1px 5px;
+    border-radius:3px;
+    font-size:0.78rem;
+  }
+  .bar{
+    height:3px;
+    background:var(--accent);
+  }
+  nav{
+    display:flex;
+    overflow-x:auto;
+    background:var(--white);
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  nav button{
+    flex:1 0 auto;
+    padding:13px 10px;
+    background:none;
+    border:none;
+    font-family:inherit;
+    font-size:0.8rem;
+    font-weight:700;
+    color:var(--muted-2);
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+    white-space:nowrap;
+    transition:color 0.15s, border-color 0.15s;
+  }
+  nav button.active{
+    color:var(--ink);
+    border-bottom:2px solid var(--accent);
+  }
+  main{
+    padding:14px 12px 60px;
+    max-width:640px;
+    margin:0 auto;
+  }
+  .view{display:none;}
+  .view.active{display:block;}
+  .subview{display:none;}
+  .subview.active{display:block;}
+  .subnav{
+    display:flex;
+    overflow-x:auto;
+    background:var(--gray-1);
+    border:1px solid var(--gray-2);
+    border-radius:6px;
+    margin-bottom:12px;
+  }
+  .subnav button{
+    flex:1 0 auto;
+    padding:9px 8px;
+    background:none;
+    border:none;
+    font-family:Arial, sans-serif;
+    font-size:0.76rem;
+    font-weight:700;
+    color:var(--gray-4);
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+    white-space:nowrap;
+  }
+  .subnav button.active{
+    color:var(--black);
+    background:var(--white);
+    border-bottom:2px solid var(--orange);
+  }
+  .card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:12px;
+    box-shadow:0 1px 2px rgba(22,26,32,0.04);
+  }
+  .card h2{
+    margin:0 0 10px;
+    font-size:0.88rem;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--ink);
+  }
+  .round-label{
+    font-size:0.7rem;
+    font-weight:700;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    margin:18px 0 8px;
+  }
+  .round-label:first-child{margin-top:0;}
+  .match{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    margin-bottom:8px;
+    gap:8px;
+  }
+  .match.done{background:var(--surface);}
+  .match .game-tag{
+    font-size:0.66rem;
+    font-weight:800;
+    color:var(--accent);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    display:block;
+    margin-bottom:2px;
+  }
+  .match .teams{font-size:0.88rem; font-weight:700;}
+  .match .sub{font-size:0.74rem; color:var(--muted); margin-top:2px;}
+  .match .score{
+    font-size:0.95rem;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .btn{
+    background:var(--accent);
+    color:var(--white);
+    border:none;
+    border-radius:7px;
+    padding:10px 14px;
+    font-family:inherit;
+    font-weight:700;
+    font-size:0.8rem;
+    cursor:pointer;
+    transition:background 0.15s;
+  }
+  .btn:hover{background:var(--accent-dark);}
+  .btn.secondary{
+    background:var(--white);
+    color:var(--ink);
+    border:1px solid var(--line);
+  }
+  .btn.secondary:hover{background:var(--surface);}
+  .btn.small{padding:6px 10px; font-size:0.75rem;}
+  .btn:disabled{opacity:0.4; cursor:default;}
+  .row{display:flex; gap:8px;}
+  .row > *{flex:1;}
+  table{width:100%; border-collapse:collapse; font-size:0.85rem;}
+  th, td{text-align:left; padding:8px 6px; border-bottom:1px solid var(--line);}
+  th{font-size:0.66rem; text-transform:uppercase; color:var(--muted); letter-spacing:0.5px; font-weight:700;}
+  .rank-1{color:var(--accent-dark); font-weight:800;}
+  input[type="text"], input[type="number"]{
+    width:100%;
+    padding:8px 9px;
+    border:1px solid var(--gray-3);
+    border-radius:4px;
+    font-family:Arial, sans-serif;
+    font-size:0.88rem;
+    margin-top:3px;
+  }
+  label{font-size:0.72rem; color:var(--gray-4); font-weight:700; text-transform:uppercase; letter-spacing:0.3px;}
+  .team-edit{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:6px;
+    border-bottom:1px solid var(--gray-2);
+    padding:10px 0;
+  }
+  .team-edit:last-child{border-bottom:none;}
+
+  /* Drag and drop */
+  .dropzone{
+    border:2px dashed var(--gray-2);
+    border-radius:8px;
+    padding:10px;
+    margin-bottom:10px;
+    transition:background 0.1s, border-color 0.1s;
+  }
+  .dropzone.drag-over{
+    background:#EAF7F5;
+    border-color:var(--accent);
+  }
+  .dropzone .dz-label{
+    font-size:0.68rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--gray-3);
+    margin-bottom:6px;
+  }
+  .dropzone.full .dz-label{color:var(--orange);}
+  .pool-zone{background:var(--gray-1); border-style:solid;}
+  .chip-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    min-height:30px;
+  }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    background:var(--white);
+    border:1px solid var(--gray-3);
+    border-radius:20px;
+    padding:6px 12px;
+    font-size:0.8rem;
+    font-weight:700;
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+  }
+  .chip.trio-chip{border-color:var(--orange); color:var(--orange);}
+  .dragging-clone{
+    box-shadow:0 6px 16px rgba(0,0,0,0.25);
+    opacity:0.95;
+  }
+  .team-zone{
+    border:1px solid var(--gray-2);
+    border-radius:8px;
+    padding:10px 12px;
+    margin-bottom:10px;
+  }
+  .team-zone .team-name-input{
+    font-weight:700;
+    font-size:0.9rem;
+    border:none;
+    border-bottom:1px solid transparent;
+    padding:2px 0;
+    margin-bottom:8px;
+    width:100%;
+    background:transparent;
+  }
+  .team-zone .team-name-input:focus{
+    border-bottom:1px solid var(--gray-3);
+    outline:none;
+  }
+  .muted{color:var(--gray-3); font-size:0.8rem; line-height:1.5;}
+  .rule-block{margin-bottom:14px;}
+  .rule-block h3{margin:0 0 4px; font-size:0.9rem;}
+  .rule-block p{margin:0; font-size:0.85rem; line-height:1.5; color:var(--gray-4);}
+  .pill{
+    display:inline-block;
+    background:var(--gray-1);
+    border:1px solid var(--gray-2);
+    border-radius:20px;
+    padding:2px 9px;
+    font-size:0.68rem;
+    font-weight:700;
+    color:var(--gray-4);
+    margin-left:6px;
+  }
+
+  /* Day summary strip — shown right under the main nav on Thu/Fri/Sat */
+  .day-summary{
+    padding:12px 12px 4px;
+    max-width:640px;
+    margin:0 auto;
+  }
+  .day-summary .day-summary-text{
+    font-size:0.8rem;
+    color:var(--gray-4);
+    margin:0 0 8px;
+    line-height:1.4;
+  }
+  .day-chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom:4px;
+  }
+  .day-chip{
+    display:inline-block;
+    padding:5px 12px;
+    border-radius:6px;
+    font-size:0.74rem;
+    font-weight:700;
+    color:var(--white);
+    white-space:nowrap;
+  }
+  .day-chip.individual{ background:var(--ink-soft); }
+  .day-chip.team-game{ background:var(--accent); }
+  .day-chip.big-team{ background:var(--ink); }
+  .modal-bg{
+    display:none;
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.5);
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    padding:20px;
+  }
+  .modal-bg.active{display:flex;}
+  .modal{
+    background:var(--white);
+    border-radius:8px;
+    padding:18px;
+    max-width:360px;
+    width:100%;
+  }
+  .modal h3{margin:0 0 12px; font-size:1rem;}
+  .score-input-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .score-input-row .name{font-size:0.85rem; font-weight:700; max-width:55%;}
+  .stepper{display:flex; align-items:center; gap:8px;}
+  .stepper button{
+    width:32px; height:32px;
+    border-radius:50%;
+    border:1px solid var(--gray-3);
+    background:var(--white);
+    font-size:1.1rem;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .stepper .val{width:34px; text-align:center; font-size:1rem; font-weight:700;}
+  .empty{
+    text-align:center;
+    color:var(--gray-3);
+    font-size:0.85rem;
+    padding:30px 10px;
+  }
+  footer{
+    text-align:center;
+    font-size:0.7rem;
+    color:var(--gray-3);
+    padding:20px 10px 30px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>VICTAULIC SPORTS TOURNAMENT <span id="sync-dot" title="Sync status">●</span></h1>
+  <p>18 players &middot; 9 teams &middot; 6 games &middot; round robin</p>
+</header>
+<div id="setup-banner"></div>
+<div class="bar"></div>
+
+<nav id="main-nav">
+  <button data-view="thursday" class="active">Thursday</button>
+  <button data-view="friday">Friday</button>
+  <button data-view="saturday">Saturday</button>
+  <button data-view="overall">Overall</button>
+  <button data-view="rules">Rules</button>
+  <button data-view="settings">Settings</button>
+</nav>
+
+<main>
+
+  <!-- THURSDAY: OLYMPICS -->
+  <div class="view active" id="view-thursday">
+    <div class="day-summary">
+      <p class="day-summary-text">The Olympics: seven 2v2 games played across a round robin and playoff bracket.</p>
+      <div class="day-chips">
+        <span class="day-chip team-game">Pickleball</span>
+        <span class="day-chip team-game">Cornhole</span>
+        <span class="day-chip team-game">Beer Die</span>
+        <span class="day-chip team-game">Dodge Beer</span>
+        <span class="day-chip team-game">Beerspie</span>
+        <span class="day-chip team-game">Bucket Golf</span>
+      </div>
+    </div>
+    <nav class="subnav">
+      <button data-subview="thu-teams" class="active">Teams</button>
+      <button data-subview="thu-schedule">Schedule</button>
+      <button data-subview="thu-leaderboard">Leaderboard</button>
+      <button data-subview="thu-playoffs">Playoffs</button>
+    </nav>
+
+    <!-- SETUP -->
+    <div class="subview active" id="subview-thu-teams">
+      <div class="card">
+        <h2>Olympics Teams</h2>
+        <p class="muted" style="margin-top:0;">Drag a player onto a team to assign them. 9 teams, 2 players each.</p>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn secondary" id="randomize-teams">Randomize Teams &amp; Pool Play</button>
+        </div>
+        <div id="olympics-pool" class="dropzone pool-zone" data-dz-type="olympics" data-dz-id="pool">
+          <div class="dz-label">Unassigned</div>
+          <div class="chip-row" id="olympics-pool-chips"></div>
+        </div>
+        <div id="team-list"></div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="subview" id="subview-thu-schedule">
+      <div class="card">
+        <h2>Schedule</h2>
+        <p class="muted" style="margin-top:0;">Round robin: with 9 teams, one team sits out each round (it rotates fairly), and only 4 games run at once each round while the rest wait their turn. Tap a match to enter its score.</p>
+        <div class="row">
+          <button class="btn" id="gen-schedule">Generate Schedule</button>
+          <button class="btn secondary" id="clear-schedule">Clear</button>
+        </div>
+      </div>
+      <div id="schedule-out"></div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div class="subview" id="subview-thu-leaderboard">
+      <div class="card">
+        <h2>Leaderboard</h2>
+        <p class="muted" style="margin-top:0;">Ranked by win percentage, then total wins &mdash; this keeps it fair for the teams that get one bye round.</p>
+        <div id="leaderboard-out"></div>
+      </div>
+    </div>
+
+    <!-- PLAYOFFS -->
+    <div class="subview" id="subview-thu-playoffs">
+      <div class="card">
+        <h2>Playoff Bracket</h2>
+        <p class="muted" style="margin-top:0;">All 9 teams make it. Seeds 8 and 9 play a Play-In game first; the winner joins seed 1 in the Quarterfinals alongside seeds 2&ndash;7. In every matchup, the higher seed picks which game is played.</p>
+        <div class="row">
+          <button class="btn" id="gen-bracket">Lock Seeds &amp; Generate Bracket</button>
+          <button class="btn secondary" id="clear-bracket">Clear</button>
+        </div>
+      </div>
+      <div id="bracket-out"></div>
+    </div>
+  </div>
+
+  <!-- FRIDAY -->
+  <div class="view" id="view-friday">
+    <div class="day-summary">
+      <p class="day-summary-text">Paintball in the morning, then two individual golf-style events in the afternoon.</p>
+      <div class="day-chips">
+        <span class="day-chip big-team">Paintball</span>
+        <span class="day-chip individual">Mini Putt</span>
+        <span class="day-chip individual">Top Tracer</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Friday AM &mdash; Paintball</h2>
+      <p class="muted" style="margin-top:0;">Drag players onto Team A or Team B for paintball.</p>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn secondary small" id="randomize-paintball-teams">Randomize (Mix Up Partners)</button>
+      </div>
+      <div id="paintball-team-list"></div>
+      <div class="row" id="paintball-buttons" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Friday &mdash; Mini Putt <span class="pill">18 holes, low score wins</span></h2>
+      <div id="miniputt-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Friday &mdash; Top Tracer <span class="pill">high score wins</span></h2>
+      <div id="toptracer-list"></div>
+    </div>
+  </div>
+
+  <!-- SATURDAY -->
+  <div class="view" id="view-saturday">
+    <div class="day-summary">
+      <p class="day-summary-text">One game, two big teams — the final event of the weekend.</p>
+      <div class="day-chips">
+        <span class="day-chip big-team">Softball</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Saturday &mdash; Softball</h2>
+      <p class="muted" style="margin-top:0;">A separate split from paintball, so people get different teammates.</p>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn secondary small" id="randomize-softball-teams">Randomize (Mix Up Partners)</button>
+      </div>
+      <div id="softball-team-list"></div>
+      <div class="row" id="softball-buttons" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- OVERALL -->
+  <div class="view" id="view-overall">
+    <div class="card">
+      <h2>Weekend Overall</h2>
+      <p class="muted" style="margin-top:0;">Points are tracked per person, not per team — so results from Thursday's Olympics, Friday's events, and Saturday's softball all roll up into one combined leaderboard.</p>
+    </div>
+
+    <div class="card">
+      <h2>How Points Work</h2>
+      <p class="muted" style="margin-top:0;">Every event feeds points to each player individually. Add up every category for a player's weekend total. Numbers below reflect current Settings — adjust them any time on the Settings tab.</p>
+      <div id="scoring-rules-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>Combined Leaderboard</h2>
+      <div id="weekend-leaderboard"></div>
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div class="view" id="view-rules">
+    <div class="card">
+      <h2>How Each Olympics Game Ends</h2>
+      <p class="muted" style="margin-top:0;">Every game also has a hard 20-minute cap (Bucket Golf caps at 6 holes). If time/holes run out before the target is hit, whoever is ahead wins. If it's tied, play one sudden-death point / hole / cup.</p>
+      <div id="rules-games-out"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="view" id="view-settings">
+    <div class="card">
+      <h2>Roster</h2>
+      <p class="muted" style="margin-top:0;">Add, rename, or remove players. Renaming keeps that person's existing team spot and scores; removing drops them everywhere.</p>
+      <div id="roster-editor"></div>
+      <div class="row" style="margin-top:10px;">
+        <input type="text" id="new-player-input" placeholder="New player name">
+        <button class="btn small" id="add-player-btn">Add</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" id="save-roster-btn">Save Roster</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Number of Olympics Teams</h2>
+      <p class="muted" style="margin-top:0;">Even numbers run with no byes. Odd numbers work too — one team sits out each round, rotating fairly. Changing this resets Olympics team assignments, the schedule, and the bracket.</p>
+      <div class="row">
+        <input type="number" id="num-teams-input" min="2" step="1">
+        <button class="btn" id="save-num-teams-btn">Save</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Olympics Games</h2>
+      <p class="muted" style="margin-top:0;">Add, rename, or remove games. Changing this resets the schedule and bracket.</p>
+      <div id="games-editor"></div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn secondary small" id="add-game-btn">+ Add Game</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" id="save-games-btn">Save Games</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Scoring Rules</h2>
+      <p class="muted" style="margin-top:0;">Adjust the point values used on the combined Overall leaderboard.</p>
+      <div id="scoring-config-editor"></div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" id="save-scoring-btn">Save Scoring</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- SCORE MODAL -->
+<div class="modal-bg" id="score-modal">
+  <div class="modal">
+    <h3 id="modal-title">Enter Score</h3>
+    <div id="modal-body"></div>
+    <div class="row">
+      <button class="btn secondary" id="modal-cancel">Cancel</button>
+      <button class="btn" id="modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL (custom — native confirm() is blocked inside this sandboxed view) -->
+<div class="modal-bg" id="confirm-modal">
+  <div class="modal">
+    <h3 id="confirm-title">Are you sure?</h3>
+    <p class="muted" id="confirm-message" style="margin-bottom:16px;"></p>
+    <div class="row">
+      <button class="btn secondary" id="confirm-cancel">Cancel</button>
+      <button class="btn" id="confirm-ok">Continue</button>
+    </div>
+  </div>
+</div>
+
+<footer>Scores sync live for everyone on this page.</footer>
+
+<script type="module">
+// ============================================================
+// SUPABASE SETUP — fill in your project's URL and anon key below.
+//
+// 1. Go to https://supabase.com -> New project (free tier is plenty for this).
+// 2. Once it's created, go to the SQL Editor and run this once to create
+//    the table everything is stored in:
+//
+//    create table event_data (
+//      key text primary key,
+//      value text,
+//      updated_at timestamptz default now()
+//    );
+//    alter table event_data enable row level security;
+//    create policy "Allow anonymous read/write"
+//      on event_data for all
+//      using (true) with check (true);
+//
+//    (That policy allows anyone with the URL to read/write — fine for a
+//    private event tool with no login. Skip it and leave RLS off entirely
+//    if you'd rather not deal with policies at all.)
+//
+// 3. Go to Database -> Replication, and turn on replication for the
+//    "event_data" table (this is what powers live sync across devices).
+// 4. Go to Project Settings -> API -> copy the "Project URL" and the
+//    "anon public" key, and paste them in below.
+// ============================================================
+const SUPABASE_URL = "https://wfgskomxrjuboijyfvld.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_zcRY-E7xMThIwZlyxCiQkg_3Gt6wNwS";
+
+const SUPABASE_CONFIGURED = SUPABASE_URL !== "YOUR_SUPABASE_URL" && SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY";
+let supabase = null;
+const TABLE = 'event_data';
+
+// Dynamic import wrapped in try/catch: if the CDN fetch fails for any reason
+// (offline, flaky wifi, a firewall, an ad blocker, etc.) the app still loads
+// and works locally — it just won't sync until that's fixed.
+if(SUPABASE_CONFIGURED){
+  try{
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+    supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } catch(e){
+    console.error('Supabase failed to load — running in local-only mode.', e);
+    showSetupBanner(`
+      <strong>Can't reach Supabase right now:</strong> this device is offline, or something
+      (a firewall or ad blocker) is blocking the Supabase CDN. The app still works on
+      this device, but changes won't sync to other phones until this loads successfully.
+      Try refreshing or switching networks.
+    `);
+  }
+} else {
+  showSetupBanner(`
+    <strong>One-time setup needed:</strong> this app needs Supabase to sync across phones.
+    Open <code>index.html</code>, find <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>
+    near the top of the script, and paste in your project's values.
+    See the comment right above them for step-by-step instructions. Until then, this page
+    will only work on this one device/browser and won't save anything.
+  `);
+}
+function showSetupBanner(html){
+  document.getElementById('setup-banner').innerHTML = html;
+}
+
+// Drop-in replacement for window.storage backed by Supabase, so the rest of
+// the app (originally written for the Claude artifact storage API) works unchanged.
+window.storage = {
+  get: async (key) => {
+    if(!supabase) return null;
+    const { data, error } = await supabase.from(TABLE).select('value').eq('key', key).maybeSingle();
+    if(error) throw error;
+    return data ? { key, value: data.value, shared: true } : null;
+  },
+  set: async (key, value) => {
+    if(!supabase) return null;
+    const { error } = await supabase.from(TABLE).upsert({ key, value, updated_at: new Date().toISOString() });
+    if(error) throw error;
+    return { key, value, shared: true };
+  },
+  delete: async (key) => {
+    if(!supabase) return null;
+    const { error } = await supabase.from(TABLE).delete().eq('key', key);
+    if(error) throw error;
+    return { key, deleted: true, shared: true };
+  },
+  list: () => Promise.resolve(null) // not used by this app
+};
+
+// Live sync: whenever ANY connected device writes to one of these keys,
+// every other open tab/phone picks up the change automatically.
+const SYNC_KEYS = [
+  'teams', 'schedule', 'bracket', 'olympicsAssignment', 'teamSplits',
+  'paintballResult', 'softballResult', 'miniPutt', 'topTracer',
+  'playerNames', 'numTeams', 'games', 'scoringConfig'
+];
+function attachLiveSync(){
+  if(!supabase) return;
+
+  const dot = document.getElementById('sync-dot');
+  supabase
+    .channel('event_data_changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, (payload) => {
+      const row = payload.new && Object.keys(payload.new).length ? payload.new : payload.old;
+      if(!row || !SYNC_KEYS.includes(row.key) || !row.value) return;
+      applySyncedValue(row.key, JSON.parse(row.value));
+      renderAll();
+    })
+    .subscribe((status) => {
+      if(status === 'SUBSCRIBED'){
+        dot.classList.add('connected');
+        dot.classList.remove('error');
+        dot.title = 'Synced';
+      } else if(status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED'){
+        dot.classList.remove('connected');
+        dot.classList.add('error');
+        dot.title = 'Sync error';
+      }
+    });
+}
+function applySyncedValue(key, parsed){
+  if(key === 'teams') teams = parsed;
+  else if(key === 'schedule') schedule = parsed;
+  else if(key === 'bracket') bracket = parsed;
+  else if(key === 'olympicsAssignment') olympicsAssignment = parsed;
+  else if(key === 'teamSplits') teamSplits = parsed;
+  else if(key === 'paintballResult') paintballResult = parsed;
+  else if(key === 'softballResult') softballResult = parsed;
+  else if(key === 'miniPutt') miniPutt = parsed;
+  else if(key === 'topTracer') topTracer = parsed;
+  else if(key === 'playerNames') PLAYER_NAMES = parsed;
+  else if(key === 'numTeams') NUM_TEAMS = parsed;
+  else if(key === 'games') GAMES = parsed;
+  else if(key === 'scoringConfig') scoringConfig = parsed;
+}
+function renderAll(){
+  renderSetup();
+  renderSchedule();
+  renderLeaderboard();
+  renderBracket();
+  renderWeekend();
+  renderRulesGames();
+  renderSettings();
+}
+
+// These four are now editable Settings (see the Settings tab) rather than
+// fixed constants — defaults below are used the first time the app loads
+// before anything has been saved.
+let GAMES = [
+  { id:'pickleball', name:'Pickleball', lowWins:false, note:'Race to 11, win by 2 (cap 15)' },
+  { id:'cornhole', name:'Cornhole', lowWins:false, note:'Race to 15, straight up' },
+  { id:'beerdie', name:'Beer Die', lowWins:false, note:'Race to 11, win by 2 (cap 15)' },
+  { id:'dodgebeer', name:'Dodge Beer', lowWins:false, note:'Best of 5 rounds, first to 3 round wins' },
+  { id:'beerspie', name:'Beerspie', lowWins:false, note:'Race to 11, win by 2 (cap 15) — adjust on the Settings tab if your house rules differ' },
+  { id:'bucketgolf', name:'Bucket Golf', lowWins:false, note:'2v2 alternate shot, match play — 6 holes, enter holes won by each team' }
+];
+let NUM_TEAMS = 9;
+
+let PLAYER_NAMES = [
+  "Jack Gibson", "Brett Walsh", "Kevin", "Taylor", "Caleb", "Ryan Nickifor",
+  "John", "Stephen Maar", "Ben Morgan", "Jack Goranson", "Jarron",
+  "Matt Gibson", "Riley Friesen", "Nick Gibson", "Ryley Barnes",
+  "Brett Wing", "Jay", "Lucas Van Berkel"
+];
+
+let scoringConfig = {
+  poolWinPoints: 2,
+  bracketChampion: 10,
+  bracketRunnerUp: 7,
+  bracketSemifinalist: 4,
+  bracketQuarterfinalExit: 1,
+  bigEventWinPoints: 10,
+  bigEventLossPoints: 4
+};
+
+function shuffleArray(arr){
+  const a = [...arr];
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let teams = [];
+let schedule = [];
+let bracket = null;
+let olympicsAssignment = {}; // { playerName: teamId | null }
+let teamSplits = { paintball: {}, softball: {} }; // { paintball: {playerName:'A'|'B'}, softball: {...} }
+let paintballResult = { winner: null };
+let softballResult = { winner: null };
+let miniPutt = {}; // { playerName: strokes }
+let topTracer = {}; // { playerName: score }
+let currentMatchId = null;
+let currentMatchSource = 'schedule';
+
+function gameById(id){
+  return GAMES.find(g => g.id === id) || { id, name: 'Unknown game', lowWins: false, note: 'This game was removed — regenerate the schedule.' };
+}
+function teamById(id){ return teams.find(t => t.id === id); }
+function allPlayers(){ return [...PLAYER_NAMES]; }
+function teamPlayers(t){
+  if(!t) return [];
+  return allPlayers().filter(p => olympicsAssignment[p] === t.id);
+}
+function unassignedOlympicsPlayers(){
+  return allPlayers().filter(p => !olympicsAssignment[p]);
+}
+function teamLabel(t){
+  if(!t) return '—';
+  const players = teamPlayers(t).join(' / ');
+  return players ? `${t.name} (${players})` : t.name;
+}
+function teamShort(t){ return t ? t.name : '—'; }
+
+async function loadData(){
+  try{
+    const pn = await window.storage.get('playerNames', true);
+    if(pn) PLAYER_NAMES = JSON.parse(pn.value);
+  }catch(e){ /* keep default PLAYER_NAMES */ }
+
+  try{
+    const nt = await window.storage.get('numTeams', true);
+    if(nt) NUM_TEAMS = JSON.parse(nt.value);
+  }catch(e){ /* keep default NUM_TEAMS */ }
+
+  try{
+    const g = await window.storage.get('games', true);
+    if(g) GAMES = JSON.parse(g.value);
+  }catch(e){ /* keep default GAMES */ }
+
+  try{
+    const sc = await window.storage.get('scoringConfig', true);
+    if(sc) scoringConfig = JSON.parse(sc.value);
+  }catch(e){ /* keep default scoringConfig */ }
+
+  try{
+    const t = await window.storage.get('teams', true);
+    teams = t ? JSON.parse(t.value) : defaultTeams();
+  }catch(e){ teams = defaultTeams(); }
+
+  try{
+    const s = await window.storage.get('schedule', true);
+    schedule = s ? JSON.parse(s.value) : [];
+  }catch(e){ schedule = []; }
+
+  try{
+    const b = await window.storage.get('bracket', true);
+    bracket = b ? JSON.parse(b.value) : null;
+  }catch(e){ bracket = null; }
+
+  try{
+    const oa = await window.storage.get('olympicsAssignment', true);
+    olympicsAssignment = oa ? JSON.parse(oa.value) : {};
+  }catch(e){ olympicsAssignment = {}; }
+
+  try{
+    const bt = await window.storage.get('teamSplits', true);
+    teamSplits = bt ? JSON.parse(bt.value) : { paintball: {}, softball: {} };
+  }catch(e){ teamSplits = { paintball: {}, softball: {} }; }
+
+  try{
+    const pr = await window.storage.get('paintballResult', true);
+    paintballResult = pr ? JSON.parse(pr.value) : { winner: null };
+  }catch(e){ paintballResult = { winner: null }; }
+
+  try{
+    const sr = await window.storage.get('softballResult', true);
+    softballResult = sr ? JSON.parse(sr.value) : { winner: null };
+  }catch(e){ softballResult = { winner: null }; }
+
+  try{
+    const mp = await window.storage.get('miniPutt', true);
+    miniPutt = mp ? JSON.parse(mp.value) : {};
+  }catch(e){ miniPutt = {}; }
+
+  try{
+    const tt = await window.storage.get('topTracer', true);
+    topTracer = tt ? JSON.parse(tt.value) : {};
+  }catch(e){ topTracer = {}; }
+}
+
+function defaultTeams(){
+  const arr = [];
+  for(let i=1;i<=NUM_TEAMS;i++){
+    arr.push({ id:'team'+i, name:'Team '+i });
+  }
+  return arr;
+}
+
+function randomizeTeams(){
+  const pool = shuffleArray(PLAYER_NAMES);
+  teams = [];
+  for(let i=0;i<NUM_TEAMS;i++){
+    teams.push({ id:'team'+(i+1), name:'Team '+(i+1) });
+  }
+  olympicsAssignment = {};
+  for(let i=0;i<NUM_TEAMS*2;i++){
+    if(pool[i]) olympicsAssignment[pool[i]] = teams[Math.floor(i/2)].id;
+  }
+  // 9 teams x 2 = 18 players — with the current roster size this divides evenly,
+  // but if the roster count ever changes, any leftover players land in the pool
+  // for you to place manually (teams are capped at 2 players each).
+}
+
+async function saveTeams(){
+  try{ await window.storage.set('teams', JSON.stringify(teams), true); }
+  catch(e){ console.error('save teams failed', e); }
+}
+async function savePlayerNames(){
+  try{ await window.storage.set('playerNames', JSON.stringify(PLAYER_NAMES), true); }
+  catch(e){ console.error('save player names failed', e); }
+}
+async function saveNumTeams(){
+  try{ await window.storage.set('numTeams', JSON.stringify(NUM_TEAMS), true); }
+  catch(e){ console.error('save num teams failed', e); }
+}
+async function saveGames(){
+  try{ await window.storage.set('games', JSON.stringify(GAMES), true); }
+  catch(e){ console.error('save games failed', e); }
+}
+async function saveScoringConfig(){
+  try{ await window.storage.set('scoringConfig', JSON.stringify(scoringConfig), true); }
+  catch(e){ console.error('save scoring config failed', e); }
+}
+async function saveOlympicsAssignment(){
+  try{ await window.storage.set('olympicsAssignment', JSON.stringify(olympicsAssignment), true); }
+  catch(e){ console.error('save olympics assignment failed', e); }
+}
+async function saveTeamSplits(){
+  try{ await window.storage.set('teamSplits', JSON.stringify(teamSplits), true); }
+  catch(e){ console.error('save teamSplits failed', e); }
+}
+async function savePaintballResult(){
+  try{ await window.storage.set('paintballResult', JSON.stringify(paintballResult), true); }
+  catch(e){ console.error('save paintball result failed', e); }
+}
+async function saveSoftballResult(){
+  try{ await window.storage.set('softballResult', JSON.stringify(softballResult), true); }
+  catch(e){ console.error('save softball result failed', e); }
+}
+async function saveMiniPutt(){
+  try{ await window.storage.set('miniPutt', JSON.stringify(miniPutt), true); }
+  catch(e){ console.error('save mini putt failed', e); }
+}
+async function saveTopTracer(){
+  try{ await window.storage.set('topTracer', JSON.stringify(topTracer), true); }
+  catch(e){ console.error('save top tracer failed', e); }
+}
+async function saveSchedule(){
+  try{ await window.storage.set('schedule', JSON.stringify(schedule), true); }
+  catch(e){ console.error('save schedule failed', e); }
+}
+async function saveBracket(){
+  try{ await window.storage.set('bracket', JSON.stringify(bracket), true); }
+  catch(e){ console.error('save bracket failed', e); }
+}
+
+// ---------- DRAG AND DROP ENGINE ----------
+// ---------- CUSTOM CONFIRM (native confirm() is blocked in this sandboxed view) ----------
+function customConfirm(message, title){
+  return new Promise((resolve) => {
+    document.getElementById('confirm-title').textContent = title || 'Are you sure?';
+    document.getElementById('confirm-message').textContent = message;
+    const modal = document.getElementById('confirm-modal');
+    modal.classList.add('active');
+
+    const okBtn = document.getElementById('confirm-ok');
+    const cancelBtn = document.getElementById('confirm-cancel');
+    function cleanup(result){
+      modal.classList.remove('active');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      resolve(result);
+    }
+    function onOk(){ cleanup(true); }
+    function onCancel(){ cleanup(false); }
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+  });
+}
+
+let dragState = null;
+
+function initDragEngine(){
+  document.addEventListener('pointerdown', (e) => {
+    const chip = e.target.closest('.chip[data-player]');
+    if(!chip) return;
+    e.preventDefault();
+    const rect = chip.getBoundingClientRect();
+    const clone = chip.cloneNode(true);
+    clone.style.position = 'fixed';
+    clone.style.left = rect.left + 'px';
+    clone.style.top = rect.top + 'px';
+    clone.style.width = rect.width + 'px';
+    clone.style.zIndex = 9999;
+    clone.style.pointerEvents = 'none';
+    clone.classList.add('dragging-clone');
+    document.body.appendChild(clone);
+    chip.style.opacity = '0.25';
+
+    dragState = {
+      chip, clone,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      player: chip.getAttribute('data-player')
+    };
+    document.addEventListener('pointermove', onDragMove);
+    document.addEventListener('pointerup', onDragEnd, { once: true });
+  });
+}
+function onDragMove(e){
+  if(!dragState) return;
+  dragState.clone.style.left = (e.clientX - dragState.offsetX) + 'px';
+  dragState.clone.style.top = (e.clientY - dragState.offsetY) + 'px';
+  document.querySelectorAll('.dropzone').forEach(z => z.classList.remove('drag-over'));
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const zone = el && el.closest('.dropzone');
+  if(zone) zone.classList.add('drag-over');
+}
+async function onDragEnd(e){
+  document.removeEventListener('pointermove', onDragMove);
+  if(!dragState) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const zone = el && el.closest('.dropzone');
+  document.querySelectorAll('.dropzone').forEach(z => z.classList.remove('drag-over'));
+  dragState.clone.remove();
+  dragState.chip.style.opacity = '';
+
+  if(zone){
+    const type = zone.getAttribute('data-dz-type');
+    const targetId = zone.getAttribute('data-dz-id');
+    if(type === 'olympics') await handleOlympicsDrop(dragState.player, targetId);
+    else if(type === 'paintballteam') await handleBigTeamDrop('paintball', dragState.player, targetId);
+    else if(type === 'softballteam') await handleBigTeamDrop('softball', dragState.player, targetId);
+  }
+  dragState = null;
+}
+function flashMessage(msg){
+  let toast = document.getElementById('toast-msg');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'toast-msg';
+    toast.style.cssText = 'position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--black); color:#fff; padding:9px 16px; border-radius:20px; font-size:0.78rem; font-weight:700; z-index:10000; transition:opacity 0.2s;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+}
+
+async function handleOlympicsDrop(player, targetId){
+  if(targetId === 'pool'){
+    delete olympicsAssignment[player];
+  } else {
+    const alreadyOnTeam = olympicsAssignment[player] === targetId;
+    const currentCount = allPlayers().filter(p => olympicsAssignment[p] === targetId).length;
+    if(!alreadyOnTeam && currentCount >= 2){
+      flashMessage('That team already has 2 players.');
+      return;
+    }
+    olympicsAssignment[player] = targetId;
+  }
+  await saveOlympicsAssignment();
+  renderSetup();
+  renderSchedule();
+  renderLeaderboard();
+  renderBracket();
+  renderWeekend();
+}
+async function handleBigTeamDrop(eventKey, player, targetId){
+  const split = teamSplits[eventKey];
+  if(targetId === 'pool'){ delete split[player]; }
+  else { split[player] = targetId; }
+  await saveTeamSplits();
+  renderWeekend();
+}
+
+// ---------- SETUP VIEW ----------
+function renderSetup(){
+  const poolChips = document.getElementById('olympics-pool-chips');
+  const unassigned = unassignedOlympicsPlayers();
+  poolChips.innerHTML = unassigned.length
+    ? unassigned.map(p => `<span class="chip" data-player="${escapeAttr(p)}">${escapeAttr(p)}</span>`).join('')
+    : `<span class="muted">Everyone's assigned</span>`;
+
+  const el = document.getElementById('team-list');
+  el.innerHTML = teams.map((t) => {
+    const players = teamPlayers(t);
+    const full = players.length >= 2;
+    return `
+      <div class="team-zone dropzone ${full ? 'full' : ''}" data-dz-type="olympics" data-dz-id="${t.id}">
+        <input type="text" class="team-name-input" data-team-id="${t.id}" value="${escapeAttr(t.name)}">
+        <div class="dz-label">${players.length}/2 players${full ? ' &mdash; full' : ''}</div>
+        <div class="chip-row">
+          ${players.map(p => `<span class="chip" data-player="${escapeAttr(p)}">${escapeAttr(p)}</span>`).join('') || '<span class="muted">Drop players here</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.querySelectorAll('.team-name-input').forEach(input => {
+    input.addEventListener('change', async (e) => {
+      const t = teamById(input.getAttribute('data-team-id'));
+      t.name = e.target.value;
+      await saveTeams();
+      renderSchedule();
+      renderLeaderboard();
+      renderBracket();
+      renderWeekend();
+    });
+  });
+}
+function escapeAttr(s){
+  return (s || '').replace(/"/g, '&quot;');
+}
+document.getElementById('randomize-teams').addEventListener('click', async () => {
+  let msg = 'This will shuffle the roster into new random teams and generate a fresh random pool play schedule.';
+  if(schedule.length > 0 || bracket) msg += ' Any existing schedule, scores, and bracket will be cleared.';
+  if(!(await customConfirm(msg + ' Continue?'))) return;
+  randomizeTeams();
+  await saveTeams();
+  await saveOlympicsAssignment();
+  renderSetup();
+  bracket = null;
+  await saveBracket();
+  generateSchedule();
+});
+function flashButton(id, text){
+  const b = document.getElementById(id);
+  const old = b.textContent;
+  b.textContent = text;
+  setTimeout(() => b.textContent = old, 1000);
+}
+
+// ---------- SCHEDULE GENERATION ----------
+// Builds one candidate schedule: each round tries to run a DIFFERENT game at
+// each of up to floor(NUM_TEAMS/2) concurrent stations — matching a real setup
+// where each game has its own station and several games run at once each round.
+// With an EVEN team count every team plays every game exactly once. With an
+// ODD team count that's mathematically impossible (someone always sits out
+// a given game), so instead we generate many candidate schedules and keep
+// the one where the number of games played is spread most evenly across teams.
+function attemptSchedule(teamIds){
+  const played = {};
+  teamIds.forEach(id => played[id] = new Set());
+  const gameMatchCount = {};
+  GAMES.forEach(g => gameMatchCount[g.id] = 0);
+  const maxMatchesPerGame = Math.floor(teamIds.length / 2);
+  const ROUNDS = GAMES.length;
+  const newSchedule = [];
+
+  for(let round = 1; round <= ROUNDS; round++){
+    const usedThisRound = new Set();
+    const gamesThisRound = shuffleArray(GAMES);
+    for(const game of gamesThisRound){
+      if(gameMatchCount[game.id] >= maxMatchesPerGame) continue;
+      let candidates = shuffleArray(teamIds.filter(id => !usedThisRound.has(id) && !played[id].has(game.id)));
+      // prioritize teams with the fewest games played so far, so any bye
+      // rotates fairly across teams instead of always landing on the same one
+      candidates.sort((a, b) => played[a].size - played[b].size);
+      if(candidates.length >= 2){
+        const teamA = candidates[0];
+        const teamB = candidates.find(c => c !== teamA && played[c].size === played[teamA].size) || candidates[1];
+        usedThisRound.add(teamA); usedThisRound.add(teamB);
+        played[teamA].add(game.id); played[teamB].add(game.id);
+        gameMatchCount[game.id]++;
+        newSchedule.push({ round, gameId: game.id, teamA, teamB });
+      }
+    }
+  }
+  const counts = teamIds.map(id => played[id].size);
+  const complete = counts.every(c => c === GAMES.length);
+  const spread = Math.max(...counts) - Math.min(...counts);
+  return { schedule: newSchedule, complete, spread };
+}
+function generateSchedule(){
+  const teamIds = teams.map(t => t.id);
+  let best = null;
+  for(let attempt = 0; attempt < 200; attempt++){
+    const candidate = attemptSchedule(teamIds);
+    if(candidate.complete){ best = candidate; break; } // perfect (even team count) — take it immediately
+    if(!best || candidate.spread < best.spread){ best = candidate; }
+    if(best.spread === 0) break; // as fair as it can possibly get
+  }
+  if(!best || best.schedule.length === 0){
+    flashMessage('Could not build a schedule — tap Generate Schedule again.');
+    return;
+  }
+
+  let matchCounter = 1;
+  schedule = best.schedule.map(m => ({
+    id: 'm' + (matchCounter++),
+    round: m.round,
+    gameId: m.gameId,
+    teamA: m.teamA, teamB: m.teamB,
+    scoreA: null, scoreB: null,
+    completed: false,
+    sitOut: null
+  }));
+  saveSchedule();
+  renderSchedule();
+  renderLeaderboard();
+  renderWeekend();
+}
+
+document.getElementById('gen-schedule').addEventListener('click', async () => {
+  if(schedule.length > 0){
+    if(!(await customConfirm('This will replace the current schedule and any scores entered.', 'Regenerate schedule?'))) return;
+  }
+  generateSchedule();
+});
+document.getElementById('clear-schedule').addEventListener('click', async () => {
+  if(!(await customConfirm('This clears every match and score in the schedule.', 'Clear schedule?'))) return;
+  schedule = [];
+  saveSchedule();
+  renderSchedule();
+  renderLeaderboard();
+  renderWeekend();
+});
+
+// ---------- SCHEDULE VIEW (also handles live scoring — merged into one tab) ----------
+function teamBlockHtml(t, prefix){
+  if(!t) return '—';
+  const players = teamPlayers(t).join(' / ');
+  return `<div>${prefix || ''}${escapeAttr(t.name)}${players ? `<div class="sub" style="margin:1px 0 0;">${escapeAttr(players)}</div>` : ''}</div>`;
+}
+function renderSchedule(){
+  const out = document.getElementById('schedule-out');
+  if(schedule.length === 0){
+    out.innerHTML = `<div class="empty">No schedule yet. Tap "Generate Schedule" above.</div>`;
+    return;
+  }
+  const rounds = [...new Set(schedule.map(m => m.round))].sort((a,b) => a-b);
+  out.innerHTML = rounds.map(r => {
+    const matches = schedule.filter(m => m.round === r);
+    const playingIds = new Set();
+    matches.forEach(m => { playingIds.add(m.teamA); playingIds.add(m.teamB); });
+    const byeTeam = teams.find(t => !playingIds.has(t.id));
+    return `
+      <div class="card">
+        <div class="round-label">Round ${r}${byeTeam ? ' — ' + escapeAttr(byeTeam.name) + ' has the bye' : ''}</div>
+        ${matches.map(m => scheduleRowHtml(m)).join('')}
+      </div>
+    `;
+  }).join('');
+
+  out.querySelectorAll('[data-match]').forEach(btn => {
+    btn.addEventListener('click', () => openScoreModal(btn.getAttribute('data-match')));
+  });
+  out.querySelectorAll('select[data-sitout-match]').forEach(sel => {
+    sel.addEventListener('change', async (e) => {
+      const m = schedule.find(x => x.id === sel.getAttribute('data-sitout-match'));
+      m.sitOut = e.target.value || null;
+      await saveSchedule();
+    });
+  });
+}
+function sitOutRowHtml(matchId, teamA, teamB, currentValue){
+  const aPlayers = teamPlayers(teamA);
+  const bPlayers = teamPlayers(teamB);
+  const trioTeam = aPlayers.length >= 3 ? teamA : (bPlayers.length >= 3 ? teamB : null);
+  if(!trioTeam) return '';
+  const players = teamPlayers(trioTeam);
+  return `
+    <div class="sub" style="margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+      <span>Sitting out (${escapeAttr(trioTeam.name)}):</span>
+      <select data-sitout-match="${matchId}" style="padding:4px 6px; font-size:0.75rem; border:1px solid var(--gray-3); border-radius:4px;">
+        <option value="">Choose…</option>
+        ${players.map(p => `<option value="${escapeAttr(p)}" ${currentValue===p ? 'selected' : ''}>${escapeAttr(p)}</option>`).join('')}
+      </select>
+    </div>
+  `;
+}
+function scheduleRowHtml(m){
+  const game = gameById(m.gameId);
+  const a = teamById(m.teamA), b = teamById(m.teamB);
+  const done = m.completed;
+  const winner = winnerOf(m);
+  let scoreText = done
+    ? `${m.scoreA} &ndash; ${m.scoreB}`
+    : 'Tap to score';
+  let subText = done && winner
+    ? `${teamShort(winner)} wins &middot; ${game.note}`
+    : game.note;
+  return `
+    <div style="margin-bottom:8px;">
+      <div class="match ${done ? 'done' : ''}" data-match="${m.id}" style="cursor:pointer; margin-bottom:0;">
+        <div>
+          <span class="game-tag">${game.name}</span>
+          <div class="teams">${teamBlockHtml(a)}<div class="sub" style="margin:2px 0;">vs</div>${teamBlockHtml(b)}</div>
+          <div class="sub">${subText}</div>
+        </div>
+        <div class="score">${scoreText}</div>
+      </div>
+      ${sitOutRowHtml(m.id, a, b, m.sitOut)}
+    </div>
+  `;
+}
+function winnerOf(m){
+  if(!m.completed || m.scoreA === null || m.scoreB === null) return null;
+  const game = gameById(m.gameId);
+  if(m.scoreA === m.scoreB) return null;
+  const aWins = game.lowWins ? m.scoreA < m.scoreB : m.scoreA > m.scoreB;
+  return aWins ? teamById(m.teamA) : teamById(m.teamB);
+}
+
+function openScoreModal(matchId, source){
+  currentMatchId = matchId;
+  currentMatchSource = source || 'schedule';
+  const m = currentMatchSource === 'bracket' ? findBracketMatch(matchId) : schedule.find(x => x.id === matchId);
+  const game = gameById(m.gameId);
+  const aId = currentMatchSource === 'bracket' ? m._teamAId : m.teamA;
+  const bId = currentMatchSource === 'bracket' ? m._teamBId : m.teamB;
+  const a = teamById(aId), b = teamById(bId);
+  document.getElementById('modal-title').textContent = game.name + (game.lowWins ? ' (lowest score wins)' : '');
+
+  let scoreA = m.scoreA !== null ? m.scoreA : 0;
+  let scoreB = m.scoreB !== null ? m.scoreB : 0;
+
+  const body = document.getElementById('modal-body');
+  body.innerHTML = `
+    <div class="score-input-row">
+      <div class="name">${teamBlockHtml(a)}</div>
+      <div class="stepper">
+        <button type="button" data-team="A" data-delta="-1">&minus;</button>
+        <div class="val" id="val-A">${scoreA}</div>
+        <button type="button" data-team="A" data-delta="1">+</button>
+      </div>
+    </div>
+    <div class="score-input-row">
+      <div class="name">${teamBlockHtml(b)}</div>
+      <div class="stepper">
+        <button type="button" data-team="B" data-delta="-1">&minus;</button>
+        <div class="val" id="val-B">${scoreB}</div>
+        <button type="button" data-team="B" data-delta="1">+</button>
+      </div>
+    </div>
+  `;
+  body.querySelectorAll('button[data-team]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const team = btn.getAttribute('data-team');
+      const delta = parseInt(btn.getAttribute('data-delta'), 10);
+      const valEl = document.getElementById('val-' + team);
+      let v = parseInt(valEl.textContent, 10) + delta;
+      if(v < 0) v = 0;
+      valEl.textContent = v;
+    });
+  });
+
+  document.getElementById('score-modal').classList.add('active');
+}
+document.getElementById('modal-cancel').addEventListener('click', () => {
+  document.getElementById('score-modal').classList.remove('active');
+});
+document.getElementById('modal-save').addEventListener('click', async () => {
+  const scoreA = parseInt(document.getElementById('val-A').textContent, 10);
+  const scoreB = parseInt(document.getElementById('val-B').textContent, 10);
+
+  if(currentMatchSource === 'bracket'){
+    const m = findBracketMatch(currentMatchId);
+    m.scoreA = scoreA;
+    m.scoreB = scoreB;
+    m.completed = true;
+    const winnerId = bracketWinnerOf(m);
+    m.winnerTeamId = winnerId || null;
+    await saveBracket();
+    document.getElementById('score-modal').classList.remove('active');
+    renderBracket();
+    renderWeekend();
+  } else {
+    const m = schedule.find(x => x.id === currentMatchId);
+    m.scoreA = scoreA;
+    m.scoreB = scoreB;
+    m.completed = true;
+    await saveSchedule();
+    document.getElementById('score-modal').classList.remove('active');
+    renderSchedule();
+    renderLeaderboard();
+    renderWeekend();
+  }
+});
+
+// ---------- LEADERBOARD ----------
+function getStandings(){
+  const stats = {};
+  teams.forEach(t => stats[t.id] = { team:t, wins:0, losses:0, ties:0, played:0 });
+
+  schedule.filter(m => m.completed).forEach(m => {
+    const winner = winnerOf(m);
+    stats[m.teamA].played++;
+    stats[m.teamB].played++;
+    if(!winner){
+      stats[m.teamA].ties++;
+      stats[m.teamB].ties++;
+    } else if(winner.id === m.teamA){
+      stats[m.teamA].wins++;
+      stats[m.teamB].losses++;
+    } else {
+      stats[m.teamB].wins++;
+      stats[m.teamA].losses++;
+    }
+  });
+
+  return Object.values(stats).map(s => ({
+    ...s,
+    winPct: s.played > 0 ? s.wins / s.played : 0
+  })).sort((a,b) => {
+    if(b.winPct !== a.winPct) return b.winPct - a.winPct;
+    if(b.wins !== a.wins) return b.wins - a.wins;
+    return b.played - a.played;
+  });
+}
+
+function renderLeaderboard(){
+  const out = document.getElementById('leaderboard-out');
+  const rows = getStandings();
+
+  if(schedule.filter(m => m.completed).length === 0){
+    out.innerHTML = `<div class="empty">No scores entered yet. Head to the Schedule tab to get started.</div>`;
+    return;
+  }
+
+  out.innerHTML = `
+    <table>
+      <thead>
+        <tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>T</th><th>Win%</th></tr>
+      </thead>
+      <tbody>
+        ${rows.map((r, i) => `
+          <tr>
+            <td class="${i===0 ? 'rank-1' : ''}">${i+1}</td>
+            <td class="${i===0 ? 'rank-1' : ''}">${teamBlockHtml(r.team)}</td>
+            <td>${r.wins}</td>
+            <td>${r.losses}</td>
+            <td>${r.ties}</td>
+            <td>${(r.winPct*100).toFixed(0)}%</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ---------- PLAYOFF BRACKET ----------
+function bracketRoundName(size){
+  if(size === 8) return 'Quarterfinals';
+  if(size === 4) return 'Semifinals';
+  if(size === 2) return 'Final';
+  return `Round of ${size}`;
+}
+function generateBracket(){
+  const standings = getStandings();
+  if(standings.length < NUM_TEAMS){ return; }
+  const seeds = standings.map(s => s.team.id); // seeds[0] = seed 1 ... seeds[N-1] = seed N
+  const N = NUM_TEAMS;
+
+  // P = largest power of 2 that's <= N (the size of the "clean" bracket).
+  // Any teams above P play a Play-In round first; the bottom-seeded teams
+  // play each other, and winners fill out the remaining bracket slots.
+  let P = 1;
+  while(P * 2 <= N) P *= 2;
+  const excess = N - P;
+
+  const rounds = [];
+  const playInMatches = [];
+  for(let k = 1; k <= excess; k++){
+    const seedA = P - excess + k;
+    const seedB = N - k + 1;
+    playInMatches.push({ id:`pi${k}`, slotA:{seed:seedA}, slotB:{seed:seedB}, gameId:null, scoreA:null, scoreB:null, completed:false, winnerTeamId:null, sitOut:null });
+  }
+  if(excess > 0) rounds.push({ name: 'Play-In', matches: playInMatches });
+
+  function firstRoundSlot(slotNum){
+    if(slotNum <= P - excess) return { seed: slotNum };
+    return { fromMatch: playInMatches[slotNum - (P - excess) - 1].id };
+  }
+
+  let prevMatches = null;
+  let size = P;
+  let roundIdx = 0;
+  while(size >= 2){
+    const matches = [];
+    for(let i = 1; i <= size / 2; i++){
+      const slotA = prevMatches ? { fromMatch: prevMatches[(i-1)*2].id } : firstRoundSlot(i);
+      const slotB = prevMatches ? { fromMatch: prevMatches[(i-1)*2+1].id } : firstRoundSlot(size + 1 - i);
+      matches.push({ id:`br${roundIdx}m${i}`, slotA, slotB, gameId:null, scoreA:null, scoreB:null, completed:false, winnerTeamId:null, sitOut:null });
+    }
+    rounds.push({ name: bracketRoundName(size), matches });
+    prevMatches = matches;
+    size = size / 2;
+    roundIdx++;
+  }
+
+  bracket = { seeds, rounds };
+  saveBracket();
+  renderBracket();
+  renderWeekend();
+}
+
+function findBracketMatch(id){
+  if(!bracket) return null;
+  for(const round of bracket.rounds){
+    const m = round.matches.find(x => x.id === id);
+    if(m) return m;
+  }
+  return null;
+}
+function seedOf(teamId){
+  if(!bracket) return null;
+  const idx = bracket.seeds.indexOf(teamId);
+  return idx === -1 ? null : idx + 1;
+}
+function resolveSlot(slot){
+  if(slot.seed){
+    return { teamId: bracket.seeds[slot.seed - 1], seed: slot.seed, label: null };
+  }
+  const srcMatch = findBracketMatch(slot.fromMatch);
+  if(srcMatch && srcMatch.winnerTeamId){
+    return { teamId: srcMatch.winnerTeamId, seed: seedOf(srcMatch.winnerTeamId), label: null };
+  }
+  return { teamId: null, seed: null, label: 'Winner of ' + slot.fromMatch.toUpperCase() };
+}
+function bracketWinnerOf(match){
+  if(!match.completed || match.scoreA === null || match.scoreB === null || !match.gameId) return null;
+  const game = gameById(match.gameId);
+  if(match.scoreA === match.scoreB) return null;
+  const aWins = game.lowWins ? match.scoreA < match.scoreB : match.scoreA > match.scoreB;
+  return aWins ? match._teamAId : match._teamBId;
+}
+
+function renderBracket(){
+  const out = document.getElementById('bracket-out');
+  if(!bracket){
+    out.innerHTML = `<div class="empty">No bracket yet. Finish (or pause) the round robin, then tap "Lock Seeds &amp; Generate Bracket" above &mdash; it seeds using the current leaderboard.</div>`;
+    return;
+  }
+
+  out.innerHTML = bracket.rounds.map(round => `
+    <div class="card">
+      <div class="round-label">${round.name}</div>
+      ${round.matches.map(m => bracketMatchHtml(m)).join('')}
+    </div>
+  `).join('');
+
+  out.querySelectorAll('[data-bmatch]').forEach(btn => {
+    btn.addEventListener('click', () => openScoreModal(btn.getAttribute('data-bmatch'), 'bracket'));
+  });
+  out.querySelectorAll('[data-pick]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const matchId = btn.getAttribute('data-pick-match');
+      const gameId = btn.getAttribute('data-pick');
+      const m = findBracketMatch(matchId);
+      m.gameId = gameId;
+      await saveBracket();
+      renderBracket();
+      renderWeekend();
+    });
+  });
+  out.querySelectorAll('select[data-sitout-match]').forEach(sel => {
+    sel.addEventListener('change', async (e) => {
+      const m = findBracketMatch(sel.getAttribute('data-sitout-match'));
+      m.sitOut = e.target.value || null;
+      await saveBracket();
+    });
+  });
+}
+
+function bracketMatchHtml(m){
+  const a = resolveSlot(m.slotA);
+  const b = resolveSlot(m.slotB);
+  const teamA = a.teamId ? teamById(a.teamId) : null;
+  const teamB = b.teamId ? teamById(b.teamId) : null;
+
+  const aBlock = teamA ? teamBlockHtml(teamA, `#${a.seed} `) : a.label;
+  const bBlock = teamB ? teamBlockHtml(teamB, `#${b.seed} `) : b.label;
+
+  // store resolved ids on the match object for scoring/winner logic
+  m._teamAId = teamA ? teamA.id : null;
+  m._teamBId = teamB ? teamB.id : null;
+
+  if(!teamA || !teamB){
+    return `
+      <div class="match">
+        <div><div class="teams">${aBlock}<div class="sub" style="margin:2px 0;">vs</div>${bBlock}</div><div class="sub">Waiting on previous round</div></div>
+        <div class="score">TBD</div>
+      </div>
+    `;
+  }
+
+  const higherSeedTeam = a.seed < b.seed ? teamA : teamB;
+
+  if(!m.gameId){
+    return `
+      <div class="match">
+        <div style="width:100%;">
+          <div class="teams">${aBlock}<div class="sub" style="margin:2px 0;">vs</div>${bBlock}</div>
+          <div class="sub">${escapeAttr(higherSeedTeam.name)} is the higher seed &mdash; pick the game:</div>
+          <div class="row" style="margin-top:8px; flex-wrap:wrap;">
+            ${GAMES.map(g => `<button class="btn small secondary" data-pick="${g.id}" data-pick-match="${m.id}">${g.name}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const game = gameById(m.gameId);
+  const done = m.completed;
+  const winnerId = bracketWinnerOf(m);
+  const winnerTeam = winnerId ? teamById(winnerId) : null;
+  if(done && winnerId){ m.winnerTeamId = winnerId; }
+
+  let scoreText = done ? `${m.scoreA} &ndash; ${m.scoreB}` : 'Tap to score';
+  let subText = done && winnerTeam
+    ? `${winnerTeam.name} advances &middot; ${game.note}`
+    : `Picked by ${escapeAttr(higherSeedTeam.name)} &middot; ${game.note}`;
+
+  return `
+    <div style="margin-bottom:8px;">
+      <div class="match ${done ? 'done' : ''}" data-bmatch="${m.id}" style="cursor:pointer; margin-bottom:0;">
+        <div>
+          <span class="game-tag">${game.name}</span>
+          <div class="teams">${aBlock}<div class="sub" style="margin:2px 0;">vs</div>${bBlock}</div>
+          <div class="sub">${subText}</div>
+        </div>
+        <div class="score">${scoreText}</div>
+      </div>
+      ${sitOutRowHtml(m.id, teamA, teamB, m.sitOut)}
+    </div>
+  `;
+}
+
+document.getElementById('gen-bracket').addEventListener('click', async () => {
+  const incomplete = schedule.filter(m => !m.completed).length;
+  let msg = 'This will seed the bracket from the current leaderboard.';
+  if(incomplete > 0) msg += ` Heads up: ${incomplete} round-robin match(es) haven't been scored yet.`;
+  if(bracket) msg += ' It will replace the existing bracket.';
+  if(!(await customConfirm(msg + ' Continue?'))) return;
+  generateBracket();
+});
+document.getElementById('clear-bracket').addEventListener('click', async () => {
+  if(!(await customConfirm('This clears the entire playoff bracket.', 'Clear bracket?'))) return;
+  bracket = null;
+  saveBracket();
+  renderBracket();
+  renderWeekend();
+});
+
+// ---------- WEEKEND OVERALL ----------
+// (allPlayers() is defined earlier, returning the fixed 17-player roster)
+
+// Olympics (Thu night pool play + bracket) points, per team.
+function poolWinsForTeam(teamId){
+  return schedule.filter(m => m.completed && (m.teamA === teamId || m.teamB === teamId)).filter(m => {
+    const w = winnerOf(m);
+    return w && w.id === teamId;
+  }).length;
+}
+function bracketOutcomeForTeam(teamId){
+  if(!bracket) return null;
+  const order = ['Quarterfinals', 'Semifinals', 'Final'];
+  let lastRoundReached = null;
+  for(const roundName of order){
+    const round = bracket.rounds.find(r => r.name === roundName);
+    if(!round) break;
+    const match = round.matches.find(m => {
+      const ta = resolveSlot(m.slotA).teamId;
+      const tb = resolveSlot(m.slotB).teamId;
+      return ta === teamId || tb === teamId;
+    });
+    if(!match) break; // team didn't reach this round (eliminated earlier, or bracket incomplete)
+    if(!match.completed) return { status:'in_progress', round: roundName };
+    lastRoundReached = roundName;
+    if(match.winnerTeamId !== teamId){
+      return { status:'eliminated', round: roundName };
+    }
+    if(roundName === 'Final' && match.winnerTeamId === teamId){
+      return { status:'champion', round: roundName };
+    }
+  }
+  return lastRoundReached ? { status:'in_progress', round: lastRoundReached } : null;
+}
+function olympicsBonusPoints(outcome){
+  if(!outcome) return 0;
+  if(outcome.status === 'champion') return scoringConfig.bracketChampion;
+  if(outcome.status === 'eliminated'){
+    if(outcome.round === 'Final') return scoringConfig.bracketRunnerUp;
+    if(outcome.round === 'Semifinals') return scoringConfig.bracketSemifinalist;
+    if(outcome.round === 'Quarterfinals') return scoringConfig.bracketQuarterfinalExit;
+  }
+  return 0;
+}
+function olympicsPointsByTeam(){
+  const map = {};
+  teams.forEach(t => {
+    const pool = poolWinsForTeam(t.id) * scoringConfig.poolWinPoints;
+    const bonus = olympicsBonusPoints(bracketOutcomeForTeam(t.id));
+    map[t.id] = pool + bonus;
+  });
+  return map;
+}
+function olympicsPointsByPlayer(){
+  const teamPts = olympicsPointsByTeam();
+  const map = {};
+  teams.forEach(t => {
+    teamPlayers(t).forEach(p => { map[p] = (map[p] || 0) + teamPts[t.id]; });
+  });
+  return map;
+}
+
+// Reverse-rank scoring shared by Mini Putt and Top Tracer.
+// lowerIsBetter=true for strokes (mini putt), false for points (top tracer).
+function rankPoints(scoresMap, lowerIsBetter){
+  const N = allPlayers().length;
+  const entries = Object.entries(scoresMap).filter(([p, v]) => v !== null && v !== undefined && v !== '');
+  const sorted = entries.map(([p, v]) => [p, Number(v)]).sort((a, b) => lowerIsBetter ? a[1] - b[1] : b[1] - a[1]);
+
+  const points = {};
+  let i = 0;
+  while(i < sorted.length){
+    let j = i;
+    while(j + 1 < sorted.length && sorted[j+1][1] === sorted[i][1]) j++;
+    // ranks i..j (0-indexed) tie; average the points they'd occupy
+    let sum = 0;
+    for(let r = i; r <= j; r++) sum += (N - r);
+    const avg = sum / (j - i + 1);
+    for(let r = i; r <= j; r++) points[sorted[r][0]] = avg;
+    i = j + 1;
+  }
+  return points;
+}
+
+function paintballSoftballPoints(resultObj, splitMap){
+  const map = {};
+  allPlayers().forEach(p => {
+    const side = splitMap[p];
+    if(!side || !resultObj.winner){ map[p] = 0; return; }
+    map[p] = side === resultObj.winner ? scoringConfig.bigEventWinPoints : scoringConfig.bigEventLossPoints;
+  });
+  return map;
+}
+
+function getWeekendStandings(){
+  const players = allPlayers();
+  const oly = olympicsPointsByPlayer();
+  const mp = rankPoints(miniPutt, true);
+  const tt = rankPoints(topTracer, false);
+  const pb = paintballSoftballPoints(paintballResult, teamSplits.paintball);
+  const sb = paintballSoftballPoints(softballResult, teamSplits.softball);
+
+  return players.map(p => {
+    const olympics = oly[p] || 0;
+    const paintball = pb[p] || 0;
+    const miniputt = mp[p] || 0;
+    const toptracer = tt[p] || 0;
+    const softball = sb[p] || 0;
+    return {
+      player: p,
+      olympics, paintball, miniputt, toptracer, softball,
+      total: olympics + paintball + miniputt + toptracer + softball
+    };
+  }).sort((a, b) => b.total - a.total);
+}
+
+function renderWeekend(){
+  renderTeamSplitBoard('paintball-team-list', teamSplits.paintball, 'paintballteam');
+  renderTeamSplitBoard('softball-team-list', teamSplits.softball, 'softballteam');
+  renderResultButtons('paintball-buttons', paintballResult, savePaintballResult, renderWeekend);
+  renderResultButtons('softball-buttons', softballResult, saveSoftballResult, renderWeekend);
+  renderScoreEntryList('miniputt-list', miniPutt, saveMiniPutt, 'Strokes');
+  renderScoreEntryList('toptracer-list', topTracer, saveTopTracer, 'Score');
+  renderScoringRules();
+  renderWeekendLeaderboard();
+}
+
+function renderScoringRules(){
+  const el = document.getElementById('scoring-rules-out');
+  if(!el) return;
+  const sc = scoringConfig;
+  const maxIndividual = allPlayers().length;
+  const olympicsMax = sc.poolWinPoints * GAMES.length + sc.bracketChampion;
+  el.innerHTML = `
+    <div class="rule-block">
+      <h3>Olympics (Thursday night) <span class="pill">up to ${olympicsMax} pts</span></h3>
+      <p>Pool play: ${sc.poolWinPoints} pts per win, up to ${GAMES.length} wins. Playoff bracket bonus on top: Champion +${sc.bracketChampion}, Runner-up +${sc.bracketRunnerUp}, Semifinalist +${sc.bracketSemifinalist}, Quarterfinal exit +${sc.bracketQuarterfinalExit}. Everyone on a team earns the same points.</p>
+    </div>
+    <div class="rule-block">
+      <h3>Mini Putt &amp; Top Tracer <span class="pill">up to ${maxIndividual} pts each</span></h3>
+      <p>Individual events, ranked 1st to last: 1st place scores ${maxIndividual} pts, 2nd scores ${maxIndividual - 1}, down to 1 pt for last. Mini Putt ranks lowest-score-first; Top Tracer ranks highest-score-first. Tied players split the points those ranks would earn.</p>
+    </div>
+    <div class="rule-block">
+      <h3>Paintball &amp; Softball <span class="pill">${sc.bigEventWinPoints} or ${sc.bigEventLossPoints} pts each</span></h3>
+      <p>Two big teams, one result each. Everyone on the winning team scores ${sc.bigEventWinPoints} pts; everyone on the losing team still scores ${sc.bigEventLossPoints} pts, so one game doesn't sink your whole weekend.</p>
+    </div>
+    <div class="rule-block">
+      <h3>Crowning the champion(s)</h3>
+      <p>Highest total wins. If the top two players are within 2 points of each other, the leaderboard calls it a tie and flags them as Co-Champions.</p>
+    </div>
+  `;
+}
+function renderRulesGames(){
+  const el = document.getElementById('rules-games-out');
+  if(!el) return;
+  el.innerHTML = GAMES.map(g => `
+    <div class="rule-block">
+      <h3>${escapeAttr(g.name)}</h3>
+      <p>${escapeAttr(g.note)}${g.lowWins ? ' (lowest score wins)' : ''}</p>
+    </div>
+  `).join('');
+}
+
+// ---------- SETTINGS PAGE ----------
+// Drafts let you edit freely and only commit (with migration of existing
+// data) when you hit Save — nothing changes live until then.
+let rosterDraft = null;
+let gamesDraft = null;
+
+function renderSettings(){
+  renderRosterEditor();
+  renderNumTeamsInput();
+  renderGamesEditor();
+  renderScoringConfigEditor();
+}
+
+// --- Roster ---
+function renderRosterEditor(){
+  if(rosterDraft === null){
+    rosterDraft = PLAYER_NAMES.map(n => ({ orig: n, current: n }));
+  }
+  const el = document.getElementById('roster-editor');
+  el.innerHTML = rosterDraft.map((row, i) => `
+    <div class="row" style="align-items:center; margin-bottom:6px;">
+      <input type="text" data-roster-idx="${i}" value="${escapeAttr(row.current)}">
+      <button class="btn small secondary" data-roster-remove="${i}" style="flex:0 0 auto;">Remove</button>
+    </div>
+  `).join('');
+  el.querySelectorAll('[data-roster-idx]').forEach(input => {
+    input.addEventListener('input', (e) => {
+      rosterDraft[Number(input.getAttribute('data-roster-idx'))].current = e.target.value;
+    });
+  });
+  el.querySelectorAll('[data-roster-remove]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      rosterDraft.splice(Number(btn.getAttribute('data-roster-remove')), 1);
+      renderRosterEditor();
+    });
+  });
+}
+document.getElementById('add-player-btn').addEventListener('click', () => {
+  const input = document.getElementById('new-player-input');
+  const name = input.value.trim();
+  if(!name) return;
+  if(rosterDraft === null) rosterDraft = PLAYER_NAMES.map(n => ({ orig: n, current: n }));
+  rosterDraft.push({ orig: null, current: name });
+  input.value = '';
+  renderRosterEditor();
+});
+document.getElementById('save-roster-btn').addEventListener('click', async () => {
+  const finalNames = rosterDraft.map(r => r.current.trim()).filter(Boolean);
+  const dupes = finalNames.filter((n, i) => finalNames.indexOf(n) !== i);
+  if(dupes.length > 0){
+    flashMessage('Two players have the same name — please make each name unique.');
+    return;
+  }
+  const removedNames = PLAYER_NAMES.filter(orig => !rosterDraft.some(r => r.orig === orig));
+  const renames = rosterDraft.filter(r => r.orig && r.current.trim() && r.current.trim() !== r.orig);
+
+  if(removedNames.length > 0){
+    const msg = `This removes ${removedNames.join(', ')} from the roster — their team spot and any scores will be lost. Continue?`;
+    if(!(await customConfirm(msg, 'Remove players?'))) return;
+  }
+
+  function migrateKey(obj, oldKey, newKey){
+    if(obj && Object.prototype.hasOwnProperty.call(obj, oldKey)){
+      obj[newKey] = obj[oldKey];
+      delete obj[oldKey];
+    }
+  }
+  function deleteKey(obj, key){
+    if(obj && Object.prototype.hasOwnProperty.call(obj, key)) delete obj[key];
+  }
+
+  renames.forEach(r => {
+    const oldName = r.orig, newName = r.current.trim();
+    migrateKey(olympicsAssignment, oldName, newName);
+    migrateKey(teamSplits.paintball, oldName, newName);
+    migrateKey(teamSplits.softball, oldName, newName);
+    migrateKey(miniPutt, oldName, newName);
+    migrateKey(topTracer, oldName, newName);
+  });
+  removedNames.forEach(name => {
+    deleteKey(olympicsAssignment, name);
+    deleteKey(teamSplits.paintball, name);
+    deleteKey(teamSplits.softball, name);
+    deleteKey(miniPutt, name);
+    deleteKey(topTracer, name);
+  });
+
+  PLAYER_NAMES = finalNames;
+  rosterDraft = null;
+
+  await savePlayerNames();
+  await saveOlympicsAssignment();
+  await saveTeamSplits();
+  await saveMiniPutt();
+  await saveTopTracer();
+
+  renderAll();
+  renderSettings();
+  flashMessage('Roster saved.');
+});
+
+// --- Number of teams ---
+function renderNumTeamsInput(){
+  const input = document.getElementById('num-teams-input');
+  input.value = NUM_TEAMS;
+}
+document.getElementById('save-num-teams-btn').addEventListener('click', async () => {
+  const input = document.getElementById('num-teams-input');
+  const val = parseInt(input.value, 10);
+  if(!val || val < 2){
+    flashMessage('Number of teams must be 2 or higher.');
+    return;
+  }
+  if(val === NUM_TEAMS) return;
+  const msg = 'This resets Olympics team assignments, the schedule, and the bracket. Continue?';
+  if(!(await customConfirm(msg, 'Change number of teams?'))) return;
+
+  NUM_TEAMS = val;
+  teams = defaultTeams();
+  olympicsAssignment = {};
+  schedule = [];
+  bracket = null;
+
+  await saveNumTeams();
+  await saveTeams();
+  await saveOlympicsAssignment();
+  await saveSchedule();
+  await saveBracket();
+
+  renderAll();
+  flashMessage('Number of teams saved.');
+});
+
+// --- Games ---
+function slugify(name, existingIds){
+  let base = name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'game';
+  let id = base, n = 2;
+  while(existingIds.includes(id)){ id = base + n; n++; }
+  return id;
+}
+function renderGamesEditor(){
+  if(gamesDraft === null){
+    gamesDraft = GAMES.map(g => ({ ...g }));
+  }
+  const el = document.getElementById('games-editor');
+  el.innerHTML = gamesDraft.map((g, i) => `
+    <div class="team-zone" style="margin-bottom:10px;">
+      <div class="row" style="margin-bottom:6px;">
+        <input type="text" data-game-field="name" data-game-idx="${i}" value="${escapeAttr(g.name)}" placeholder="Game name">
+        <button class="btn small secondary" data-game-remove="${i}" style="flex:0 0 auto;">Remove</button>
+      </div>
+      <input type="text" data-game-field="note" data-game-idx="${i}" value="${escapeAttr(g.note)}" placeholder="Scoring note, e.g. Race to 11, win by 2" style="margin-bottom:6px;">
+      <label style="display:flex; align-items:center; gap:6px; text-transform:none; font-weight:400; color:var(--gray-4);">
+        <input type="checkbox" data-game-field="lowWins" data-game-idx="${i}" ${g.lowWins ? 'checked' : ''} style="width:auto;">
+        Lowest score wins (like golf strokes)
+      </label>
+    </div>
+  `).join('');
+  el.querySelectorAll('input[data-game-field="name"], input[data-game-field="note"]').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const idx = Number(input.getAttribute('data-game-idx'));
+      const field = input.getAttribute('data-game-field');
+      gamesDraft[idx][field] = e.target.value;
+    });
+  });
+  el.querySelectorAll('input[data-game-field="lowWins"]').forEach(input => {
+    input.addEventListener('change', (e) => {
+      const idx = Number(input.getAttribute('data-game-idx'));
+      gamesDraft[idx].lowWins = e.target.checked;
+    });
+  });
+  el.querySelectorAll('[data-game-remove]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      gamesDraft.splice(Number(btn.getAttribute('data-game-remove')), 1);
+      renderGamesEditor();
+    });
+  });
+}
+document.getElementById('add-game-btn').addEventListener('click', () => {
+  if(gamesDraft === null) gamesDraft = GAMES.map(g => ({ ...g }));
+  gamesDraft.push({ id: null, name: '', lowWins: false, note: '' });
+  renderGamesEditor();
+});
+document.getElementById('save-games-btn').addEventListener('click', async () => {
+  const cleaned = gamesDraft.filter(g => g.name.trim());
+  if(cleaned.length < 2){
+    flashMessage('Add at least 2 games.');
+    return;
+  }
+  const existingIds = [];
+  cleaned.forEach(g => {
+    if(!g.id) g.id = slugify(g.name, existingIds);
+    existingIds.push(g.id);
+  });
+  const msg = 'This resets the schedule and bracket (games have changed). Continue?';
+  if(!(await customConfirm(msg, 'Save games?'))) return;
+
+  GAMES = cleaned.map(g => ({ id: g.id, name: g.name.trim(), lowWins: !!g.lowWins, note: g.note.trim() }));
+  schedule = [];
+  bracket = null;
+  gamesDraft = null;
+
+  await saveGames();
+  await saveSchedule();
+  await saveBracket();
+
+  renderAll();
+  renderRulesGames();
+  renderSettings();
+  flashMessage('Games saved.');
+});
+
+// --- Scoring config ---
+function renderScoringConfigEditor(){
+  const el = document.getElementById('scoring-config-editor');
+  const sc = scoringConfig;
+  const fields = [
+    ['poolWinPoints', 'Olympics: points per pool play win'],
+    ['bracketChampion', 'Olympics bracket: Champion bonus'],
+    ['bracketRunnerUp', 'Olympics bracket: Runner-up bonus'],
+    ['bracketSemifinalist', 'Olympics bracket: Semifinalist bonus'],
+    ['bracketQuarterfinalExit', 'Olympics bracket: Quarterfinal-exit bonus'],
+    ['bigEventWinPoints', 'Paintball/Softball: winning team points'],
+    ['bigEventLossPoints', 'Paintball/Softball: losing team points']
+  ];
+  el.innerHTML = fields.map(([key, label]) => `
+    <div style="margin-bottom:10px;">
+      <label>${label}</label>
+      <input type="number" data-scoring-field="${key}" value="${sc[key]}">
+    </div>
+  `).join('');
+  el.querySelectorAll('[data-scoring-field]').forEach(input => {
+    input.addEventListener('input', (e) => {
+      scoringConfig[input.getAttribute('data-scoring-field')] = Number(e.target.value);
+    });
+  });
+}
+document.getElementById('save-scoring-btn').addEventListener('click', async () => {
+  await saveScoringConfig();
+  renderWeekend();
+  flashMessage('Scoring saved.');
+});
+
+
+function renderTeamSplitBoard(elId, splitMap, dzType){
+  const el = document.getElementById(elId);
+  const players = allPlayers();
+  if(players.length === 0){
+    el.innerHTML = `<div class="empty">No roster loaded.</div>`;
+    return;
+  }
+  const unassigned = players.filter(p => !splitMap[p]);
+  const teamAPlayers = players.filter(p => splitMap[p] === 'A');
+  const teamBPlayers = players.filter(p => splitMap[p] === 'B');
+
+  const chipsHtml = (list, emptyMsg) => list.length
+    ? list.map(p => `<span class="chip" data-player="${escapeAttr(p)}">${escapeAttr(p)}</span>`).join('')
+    : `<span class="muted">${emptyMsg}</span>`;
+
+  el.innerHTML = `
+    <div class="dropzone pool-zone" data-dz-type="${dzType}" data-dz-id="pool">
+      <div class="dz-label">Unassigned</div>
+      <div class="chip-row">${chipsHtml(unassigned, 'All players assigned')}</div>
+    </div>
+    <div class="team-zone dropzone" data-dz-type="${dzType}" data-dz-id="A">
+      <div class="dz-label">Team A &middot; ${teamAPlayers.length}</div>
+      <div class="chip-row">${chipsHtml(teamAPlayers, 'Drop players here')}</div>
+    </div>
+    <div class="team-zone dropzone" data-dz-type="${dzType}" data-dz-id="B">
+      <div class="dz-label">Team B &middot; ${teamBPlayers.length}</div>
+      <div class="chip-row">${chipsHtml(teamBPlayers, 'Drop players here')}</div>
+    </div>
+  `;
+}
+
+// Splits everyone into Team A / Team B while trying to keep Olympics
+// teammates apart, so people see new faces instead of just their partner again.
+async function randomizeTeamSplit(eventKey){
+  const groups = shuffleArray(teams.map(t => shuffleArray(teamPlayers(t))).filter(g => g.length > 0));
+  // include anyone not yet on an Olympics team as their own single-person group
+  const grouped = new Set(groups.flat());
+  allPlayers().filter(p => !grouped.has(p)).forEach(p => groups.push([p]));
+
+  const split = {};
+  let countA = 0, countB = 0;
+  groups.forEach(group => {
+    group.forEach((player, idx) => {
+      // alternate sides within the group so teammates split apart;
+      // start each group on whichever side currently has fewer people, for overall balance
+      const startSide = countA <= countB ? 'A' : 'B';
+      const side = idx % 2 === 0 ? startSide : (startSide === 'A' ? 'B' : 'A');
+      split[player] = side;
+      if(side === 'A') countA++; else countB++;
+    });
+  });
+  teamSplits[eventKey] = split;
+  await saveTeamSplits();
+  renderWeekend();
+}
+document.getElementById('randomize-paintball-teams').addEventListener('click', async () => {
+  if(!(await customConfirm('This spreads Olympics teammates across Team A / Team B where possible, for paintball only.', 'Randomize Paintball Teams?'))) return;
+  await randomizeTeamSplit('paintball');
+});
+document.getElementById('randomize-softball-teams').addEventListener('click', async () => {
+  if(!(await customConfirm('This spreads Olympics teammates across Team A / Team B where possible, for softball only.', 'Randomize Softball Teams?'))) return;
+  await randomizeTeamSplit('softball');
+});
+
+function renderResultButtons(elId, resultObj, saveFn, rerenderFn){
+  const el = document.getElementById(elId);
+  el.innerHTML = `
+    <button class="btn ${resultObj.winner==='A' ? '' : 'secondary'}" data-result="A">Team A Won</button>
+    <button class="btn ${resultObj.winner==='B' ? '' : 'secondary'}" data-result="B">Team B Won</button>
+  `;
+  el.querySelectorAll('[data-result]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      resultObj.winner = btn.getAttribute('data-result');
+      await saveFn();
+      rerenderFn();
+    });
+  });
+}
+
+function renderScoreEntryList(elId, scoresMap, saveFn, label){
+  const el = document.getElementById(elId);
+  const players = allPlayers();
+  if(players.length === 0){
+    el.innerHTML = `<div class="empty">Add players on the Teams tab first.</div>`;
+    return;
+  }
+  el.innerHTML = players.map(p => `
+    <div class="score-input-row">
+      <div class="name">${escapeAttr(p)}</div>
+      <div style="width:90px;">
+        <input type="number" data-score-player="${escapeAttr(p)}" value="${scoresMap[p] !== undefined ? scoresMap[p] : ''}" placeholder="${label}">
+      </div>
+    </div>
+  `).join('');
+  el.querySelectorAll('[data-score-player]').forEach(input => {
+    input.addEventListener('change', async (e) => {
+      const p = input.getAttribute('data-score-player');
+      const v = e.target.value;
+      if(v === ''){ delete scoresMap[p]; } else { scoresMap[p] = Number(v); }
+      await saveFn();
+      renderWeekendLeaderboard();
+    });
+  });
+}
+
+function renderWeekendLeaderboard(){
+  const el = document.getElementById('weekend-leaderboard');
+  const standings = getWeekendStandings();
+  const anyPoints = standings.some(s => s.total > 0);
+  if(!anyPoints){
+    el.innerHTML = `<div class="empty">No results entered yet across any event.</div>`;
+    return;
+  }
+  const leaderGap = standings.length > 1 ? standings[0].total - standings[1].total : 99;
+  const coChamps = leaderGap <= 2 && standings[0].total > 0;
+
+  el.innerHTML = `
+    ${coChamps
+      ? `<p class="muted" style="margin-top:0;">Top two are within 2 points &mdash; call it <strong>Co-Champions</strong> if you like.</p>`
+      : ''}
+    <table>
+      <thead>
+        <tr><th>#</th><th>Player</th><th>Oly</th><th>Paint</th><th>Putt</th><th>Tracer</th><th>Softball</th><th>Total</th></tr>
+      </thead>
+      <tbody>
+        ${standings.map((s, i) => `
+          <tr>
+            <td class="${i<=(coChamps?1:0) ? 'rank-1' : ''}">${i+1}</td>
+            <td class="${i<=(coChamps?1:0) ? 'rank-1' : ''}">${escapeAttr(s.player)}</td>
+            <td>${s.olympics}</td>
+            <td>${s.paintball}</td>
+            <td>${s.miniputt.toFixed(1).replace('.0','')}</td>
+            <td>${s.toptracer.toFixed(1).replace('.0','')}</td>
+            <td>${s.softball}</td>
+            <td><strong>${s.total.toFixed(1).replace('.0','')}</strong></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ---------- NAV ----------
+document.querySelectorAll('#main-nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#main-nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('main > .view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.getAttribute('data-view')).classList.add('active');
+  });
+});
+document.querySelectorAll('.subnav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const subnav = btn.closest('.subnav');
+    const dayView = subnav.closest('.view');
+    subnav.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    dayView.querySelectorAll('.subview').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('subview-' + btn.getAttribute('data-subview')).classList.add('active');
+  });
+});
+
+// ---------- INIT ----------
+(async function init(){
+  await loadData();
+  initDragEngine();
+  renderSetup();
+  renderSchedule();
+  renderLeaderboard();
+  renderWeekend();
+  renderBracket();
+  renderWeekend();
+  renderRulesGames();
+  renderSettings();
+  attachLiveSync();
+})();
+</script>
+
+</body>
+</html>
