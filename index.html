@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Victaulic Sports Tournament</title>
+<title>B&T Games</title>
 <style>
   :root{
     --ink:#161A20;
@@ -398,7 +398,7 @@
 <body>
 
 <header>
-  <h1>VICTAULIC SPORTS TOURNAMENT <span id="sync-dot" title="Sync status">●</span></h1>
+  <h1>B&amp;T GAMES <span id="sync-dot" title="Sync status">●</span></h1>
   <p>18 players &middot; 9 teams &middot; 6 games &middot; round robin</p>
 </header>
 <div id="setup-banner"></div>
@@ -490,11 +490,11 @@
   <!-- FRIDAY -->
   <div class="view" id="view-friday">
     <div class="day-summary">
-      <p class="day-summary-text">Paintball in the morning, then two individual golf-style events in the afternoon.</p>
+      <p class="day-summary-text">Paintball in the morning, Mini Putt individually, then a 6-team best ball golf tournament.</p>
       <div class="day-chips">
         <span class="day-chip big-team">Paintball</span>
         <span class="day-chip individual">Mini Putt</span>
-        <span class="day-chip individual">Top Tracer</span>
+        <span class="day-chip team-game">Top Tracer</span>
       </div>
     </div>
     <div class="card">
@@ -513,8 +513,17 @@
     </div>
 
     <div class="card">
-      <h2>Friday &mdash; Top Tracer <span class="pill">high score wins</span></h2>
-      <div id="toptracer-list"></div>
+      <h2>Friday &mdash; Top Tracer <span class="pill">9-hole best ball, low score wins</span></h2>
+      <p class="muted" style="margin-top:0;">6 teams of 3. Drag players to assign teams, then enter each team's 9-hole best ball score.</p>
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn secondary small" id="randomize-toptracer-teams">Randomize Teams</button>
+      </div>
+      <div id="toptracer-pool" class="dropzone pool-zone" data-dz-type="toptracer" data-dz-id="pool">
+        <div class="dz-label">Unassigned</div>
+        <div class="chip-row" id="toptracer-pool-chips"></div>
+      </div>
+      <div id="toptracer-team-list"></div>
+      <div id="toptracer-scores-list" style="margin-top:12px;"></div>
     </div>
   </div>
 
@@ -730,7 +739,7 @@ window.storage = {
 // every other open tab/phone picks up the change automatically.
 const SYNC_KEYS = [
   'teams', 'schedule', 'bracket', 'olympicsAssignment', 'teamSplits',
-  'paintballResult', 'softballResult', 'miniPutt', 'topTracer',
+  'paintballResult', 'softballResult', 'miniPutt', 'topTracerTeams', 'topTracerAssignment', 'topTracerScores',
   'playerNames', 'numTeams', 'games', 'scoringConfig'
 ];
 function attachLiveSync(){
@@ -766,7 +775,9 @@ function applySyncedValue(key, parsed){
   else if(key === 'paintballResult') paintballResult = parsed;
   else if(key === 'softballResult') softballResult = parsed;
   else if(key === 'miniPutt') miniPutt = parsed;
-  else if(key === 'topTracer') topTracer = parsed;
+  else if(key === 'topTracerTeams') topTracerTeams = parsed;
+  else if(key === 'topTracerAssignment') topTracerAssignment = parsed;
+  else if(key === 'topTracerScores') topTracerScores = parsed;
   else if(key === 'playerNames') PLAYER_NAMES = parsed;
   else if(key === 'numTeams') NUM_TEAMS = parsed;
   else if(key === 'games') GAMES = parsed;
@@ -829,7 +840,11 @@ let teamSplits = { paintball: {}, softball: {} }; // { paintball: {playerName:'A
 let paintballResult = { winner: null };
 let softballResult = { winner: null };
 let miniPutt = {}; // { playerName: strokes }
-let topTracer = {}; // { playerName: score }
+const TOPTRACER_NUM_TEAMS = 6;
+const TOPTRACER_TEAM_SIZE = 3;
+let topTracerTeams = []; // [{ id, name }] — 6 teams of 3 for best ball
+let topTracerAssignment = {}; // { playerName: teamId }
+let topTracerScores = {}; // { teamId: strokes } — 9-hole best ball total, low wins
 let currentMatchId = null;
 let currentMatchSource = 'schedule';
 
@@ -914,9 +929,26 @@ async function loadData(){
   }catch(e){ miniPutt = {}; }
 
   try{
-    const tt = await window.storage.get('topTracer', true);
-    topTracer = tt ? JSON.parse(tt.value) : {};
-  }catch(e){ topTracer = {}; }
+    const tt = await window.storage.get('topTracerTeams', true);
+    topTracerTeams = tt ? JSON.parse(tt.value) : defaultTopTracerTeams();
+  }catch(e){ topTracerTeams = defaultTopTracerTeams(); }
+
+  try{
+    const ta = await window.storage.get('topTracerAssignment', true);
+    topTracerAssignment = ta ? JSON.parse(ta.value) : {};
+  }catch(e){ topTracerAssignment = {}; }
+
+  try{
+    const ts = await window.storage.get('topTracerScores', true);
+    topTracerScores = ts ? JSON.parse(ts.value) : {};
+  }catch(e){ topTracerScores = {}; }
+}
+function defaultTopTracerTeams(){
+  const arr = [];
+  for(let i=1;i<=TOPTRACER_NUM_TEAMS;i++){
+    arr.push({ id:'tt-team'+i, name:'Team '+i });
+  }
+  return arr;
 }
 
 function defaultTeams(){
@@ -982,9 +1014,17 @@ async function saveMiniPutt(){
   try{ await window.storage.set('miniPutt', JSON.stringify(miniPutt), true); }
   catch(e){ console.error('save mini putt failed', e); }
 }
-async function saveTopTracer(){
-  try{ await window.storage.set('topTracer', JSON.stringify(topTracer), true); }
-  catch(e){ console.error('save top tracer failed', e); }
+async function saveTopTracerTeams(){
+  try{ await window.storage.set('topTracerTeams', JSON.stringify(topTracerTeams), true); }
+  catch(e){ console.error('save top tracer teams failed', e); }
+}
+async function saveTopTracerAssignment(){
+  try{ await window.storage.set('topTracerAssignment', JSON.stringify(topTracerAssignment), true); }
+  catch(e){ console.error('save top tracer assignment failed', e); }
+}
+async function saveTopTracerScores(){
+  try{ await window.storage.set('topTracerScores', JSON.stringify(topTracerScores), true); }
+  catch(e){ console.error('save top tracer scores failed', e); }
 }
 async function saveSchedule(){
   try{ await window.storage.set('schedule', JSON.stringify(schedule), true); }
@@ -1072,6 +1112,7 @@ async function onDragEnd(e){
     if(type === 'olympics') await handleOlympicsDrop(dragState.player, targetId);
     else if(type === 'paintballteam') await handleBigTeamDrop('paintball', dragState.player, targetId);
     else if(type === 'softballteam') await handleBigTeamDrop('softball', dragState.player, targetId);
+    else if(type === 'toptracer') await handleTopTracerDrop(dragState.player, targetId);
   }
   dragState = null;
 }
@@ -1106,6 +1147,21 @@ async function handleOlympicsDrop(player, targetId){
   renderSchedule();
   renderLeaderboard();
   renderBracket();
+  renderWeekend();
+}
+async function handleTopTracerDrop(player, targetId){
+  if(targetId === 'pool'){
+    delete topTracerAssignment[player];
+  } else {
+    const alreadyOnTeam = topTracerAssignment[player] === targetId;
+    const currentCount = allPlayers().filter(p => topTracerAssignment[p] === targetId).length;
+    if(!alreadyOnTeam && currentCount >= TOPTRACER_TEAM_SIZE){
+      flashMessage(`That team already has ${TOPTRACER_TEAM_SIZE} players.`);
+      return;
+    }
+    topTracerAssignment[player] = targetId;
+  }
+  await saveTopTracerAssignment();
   renderWeekend();
 }
 async function handleBigTeamDrop(eventKey, player, targetId){
@@ -1770,6 +1826,43 @@ function rankPoints(scoresMap, lowerIsBetter){
   return points;
 }
 
+function topTracerTeamById(id){ return topTracerTeams.find(t => t.id === id); }
+function topTracerTeamPlayers(teamId){
+  return allPlayers().filter(p => topTracerAssignment[p] === teamId);
+}
+function unassignedTopTracerPlayers(){
+  return allPlayers().filter(p => !topTracerAssignment[p]);
+}
+
+// Ranks the 6 best-ball teams by 9-hole score (low wins) and hands each
+// team's points to all 3 of its players — same tie-splitting math as
+// rankPoints, just scaled to the number of teams instead of players.
+function topTracerPointsByPlayer(){
+  const N = topTracerTeams.length;
+  const entries = topTracerTeams
+    .map(t => [t.id, topTracerScores[t.id]])
+    .filter(([id, v]) => v !== null && v !== undefined && v !== '');
+  const sorted = entries.map(([id, v]) => [id, Number(v)]).sort((a, b) => a[1] - b[1]); // low score wins
+
+  const teamPoints = {};
+  let i = 0;
+  while(i < sorted.length){
+    let j = i;
+    while(j + 1 < sorted.length && sorted[j+1][1] === sorted[i][1]) j++;
+    let sum = 0;
+    for(let r = i; r <= j; r++) sum += (N - r);
+    const avg = sum / (j - i + 1);
+    for(let r = i; r <= j; r++) teamPoints[sorted[r][0]] = avg;
+    i = j + 1;
+  }
+
+  const playerPoints = {};
+  topTracerTeams.forEach(t => {
+    topTracerTeamPlayers(t.id).forEach(p => { playerPoints[p] = teamPoints[t.id] || 0; });
+  });
+  return playerPoints;
+}
+
 function paintballSoftballPoints(resultObj, splitMap){
   const map = {};
   allPlayers().forEach(p => {
@@ -1784,7 +1877,7 @@ function getWeekendStandings(){
   const players = allPlayers();
   const oly = olympicsPointsByPlayer();
   const mp = rankPoints(miniPutt, true);
-  const tt = rankPoints(topTracer, false);
+  const tt = topTracerPointsByPlayer();
   const pb = paintballSoftballPoints(paintballResult, teamSplits.paintball);
   const sb = paintballSoftballPoints(softballResult, teamSplits.softball);
 
@@ -1808,10 +1901,75 @@ function renderWeekend(){
   renderResultButtons('paintball-buttons', paintballResult, savePaintballResult, renderWeekend);
   renderResultButtons('softball-buttons', softballResult, saveSoftballResult, renderWeekend);
   renderScoreEntryList('miniputt-list', miniPutt, saveMiniPutt, 'Strokes');
-  renderScoreEntryList('toptracer-list', topTracer, saveTopTracer, 'Score');
+  renderTopTracerBoard();
+  renderTopTracerScores();
   renderScoringRules();
   renderWeekendLeaderboard();
 }
+
+function renderTopTracerBoard(){
+  const poolChips = document.getElementById('toptracer-pool-chips');
+  if(!poolChips) return;
+  const unassigned = unassignedTopTracerPlayers();
+  poolChips.innerHTML = unassigned.length
+    ? unassigned.map(p => `<span class="chip" data-player="${escapeAttr(p)}">${escapeAttr(p)}</span>`).join('')
+    : `<span class="muted">Everyone's assigned</span>`;
+
+  const el = document.getElementById('toptracer-team-list');
+  el.innerHTML = topTracerTeams.map((t) => {
+    const players = topTracerTeamPlayers(t.id);
+    const full = players.length >= TOPTRACER_TEAM_SIZE;
+    return `
+      <div class="team-zone dropzone ${full ? 'full' : ''}" data-dz-type="toptracer" data-dz-id="${t.id}">
+        <input type="text" class="team-name-input" data-tt-team-id="${t.id}" value="${escapeAttr(t.name)}">
+        <div class="dz-label">${players.length}/${TOPTRACER_TEAM_SIZE} players${full ? ' &mdash; full' : ''}</div>
+        <div class="chip-row">
+          ${players.map(p => `<span class="chip" data-player="${escapeAttr(p)}">${escapeAttr(p)}</span>`).join('') || '<span class="muted">Drop players here</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.querySelectorAll('.team-name-input').forEach(input => {
+    input.addEventListener('change', async (e) => {
+      const t = topTracerTeamById(input.getAttribute('data-tt-team-id'));
+      t.name = e.target.value;
+      await saveTopTracerTeams();
+      renderWeekend();
+    });
+  });
+}
+function renderTopTracerScores(){
+  const el = document.getElementById('toptracer-scores-list');
+  if(!el) return;
+  el.innerHTML = topTracerTeams.map(t => `
+    <div class="score-input-row">
+      <div class="name">${escapeAttr(t.name)}</div>
+      <div style="width:90px;">
+        <input type="number" data-tt-score-team="${t.id}" value="${topTracerScores[t.id] !== undefined ? topTracerScores[t.id] : ''}" placeholder="Strokes">
+      </div>
+    </div>
+  `).join('');
+  el.querySelectorAll('[data-tt-score-team]').forEach(input => {
+    input.addEventListener('change', async (e) => {
+      const teamId = input.getAttribute('data-tt-score-team');
+      const v = e.target.value;
+      if(v === ''){ delete topTracerScores[teamId]; } else { topTracerScores[teamId] = Number(v); }
+      await saveTopTracerScores();
+      renderWeekendLeaderboard();
+    });
+  });
+}
+document.getElementById('randomize-toptracer-teams').addEventListener('click', async () => {
+  if(!(await customConfirm('This shuffles everyone into new random Top Tracer teams of 3.', 'Randomize Top Tracer Teams?'))) return;
+  const pool = shuffleArray(allPlayers());
+  topTracerAssignment = {};
+  for(let i = 0; i < TOPTRACER_NUM_TEAMS * TOPTRACER_TEAM_SIZE && i < pool.length; i++){
+    topTracerAssignment[pool[i]] = topTracerTeams[Math.floor(i / TOPTRACER_TEAM_SIZE)].id;
+  }
+  await saveTopTracerAssignment();
+  renderWeekend();
+});
 
 function renderScoringRules(){
   const el = document.getElementById('scoring-rules-out');
@@ -1825,8 +1983,12 @@ function renderScoringRules(){
       <p>Pool play: ${sc.poolWinPoints} pts per win, up to ${GAMES.length} wins. Playoff bracket bonus on top: Champion +${sc.bracketChampion}, Runner-up +${sc.bracketRunnerUp}, Semifinalist +${sc.bracketSemifinalist}, Quarterfinal exit +${sc.bracketQuarterfinalExit}. Everyone on a team earns the same points.</p>
     </div>
     <div class="rule-block">
-      <h3>Mini Putt &amp; Top Tracer <span class="pill">up to ${maxIndividual} pts each</span></h3>
-      <p>Individual events, ranked 1st to last: 1st place scores ${maxIndividual} pts, 2nd scores ${maxIndividual - 1}, down to 1 pt for last. Mini Putt ranks lowest-score-first; Top Tracer ranks highest-score-first. Tied players split the points those ranks would earn.</p>
+      <h3>Mini Putt <span class="pill">up to ${maxIndividual} pts</span></h3>
+      <p>Individual, ranked 1st to last, lowest score first: 1st place scores ${maxIndividual} pts, 2nd scores ${maxIndividual - 1}, down to 1 pt for last. Tied players split the points those ranks would earn.</p>
+    </div>
+    <div class="rule-block">
+      <h3>Top Tracer <span class="pill">up to ${TOPTRACER_NUM_TEAMS} pts</span></h3>
+      <p>6 teams of 3, 9-hole best ball, ranked 1st to last by team score (lowest wins): 1st place scores ${TOPTRACER_NUM_TEAMS} pts, down to 1 pt for last. All 3 players on a team earn the same points. Tied teams split the points those ranks would earn.</p>
     </div>
     <div class="rule-block">
       <h3>Paintball &amp; Softball <span class="pill">${sc.bigEventWinPoints} or ${sc.bigEventLossPoints} pts each</span></h3>
@@ -1926,14 +2088,14 @@ document.getElementById('save-roster-btn').addEventListener('click', async () =>
     migrateKey(teamSplits.paintball, oldName, newName);
     migrateKey(teamSplits.softball, oldName, newName);
     migrateKey(miniPutt, oldName, newName);
-    migrateKey(topTracer, oldName, newName);
+    migrateKey(topTracerAssignment, oldName, newName);
   });
   removedNames.forEach(name => {
     deleteKey(olympicsAssignment, name);
     deleteKey(teamSplits.paintball, name);
     deleteKey(teamSplits.softball, name);
     deleteKey(miniPutt, name);
-    deleteKey(topTracer, name);
+    deleteKey(topTracerAssignment, name);
   });
 
   PLAYER_NAMES = finalNames;
@@ -1943,7 +2105,7 @@ document.getElementById('save-roster-btn').addEventListener('click', async () =>
   await saveOlympicsAssignment();
   await saveTeamSplits();
   await saveMiniPutt();
-  await saveTopTracer();
+  await saveTopTracerAssignment();
 
   renderAll();
   renderSettings();
